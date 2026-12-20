@@ -4,7 +4,7 @@ TIP: see <https://github.com/jqlang/jq/wiki/FAQ>
 
 i use the term "table" to mean table data expressed as json, even when cells may be missing which is equivalent to saying that their data is null. "table" is thus most generally a non-nested array of json objects mostly having the same keys. i use link://github.com/kellyjonbrazil/jtbl[`jtbl`] (found in the arch user repository) to format tables often.
 
-jq is a possible alternative to `json_pp` though the latter is probably more efficient and likely guarantees identical representation of values.
+jq is a possible alternative to `json_pp` though the latter is probably more efficient and likely guarantees identical representation of values between input & output.
 
 == basics
 

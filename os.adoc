@@ -1,4 +1,52 @@
+== extant linux distros
+
+needs:
+
+* kernel: hw (kbd incl mapping, usb, eth, wifi, power, hdmi, vga, aux audio) iface, proc management, services e.g. openrc, locale.
+  ** what drivers do i need? how turnkey should my drivers be? i mean it's not like i need to support many hardwares...?
+* cli shell or other fundamental shell
+* not even really package manager; idc to update anything; they already work fine. i hack & compile my userland wares myself anyway.
+* userland:
+  ** sway plus gui elements: wofi, gammastep
+  ** interfaces: pulsemixer, alacritty
+  ** general wares: ngnk, tcc, kak, mpd, ncmpc, mpv, <SOME WEB BROWSER>, w3m, inkscape, gimp, mcomix (TODO: replace), zathura
+
+gentoo is my go-to. i use arch if i'm on x86 and need programs that i don't want to compile (e.g. firefox or blender).
+
+i need a decently reliable way to setup boot loading.
+
+firstly, most linux distros disqualify b/c they aren't hacker-friendly: rather than simple, orthogonal systems that link together simply, that do what you say, they're needlessly complex messes of dependencies (both of libs/code, and system services) that are slow, large, and difficult to even understand how to modify, let alone to modify. they come with "batteries included", and these are huge fucking batteries. i don't need a graphical login screen; a getty works just as well. i enter my username & password then hit enter, or just login automatically. i don't ever want to do it; it's just necessary. i don't spend more than a few seconds on that screen. i don't care what it looks like! don't _handle_ things for me; computers are simple: they store & modify data. how they modify it is the code's responsibility. i assume that the code is complex, immutable, and black box. so, show me the data that the code uses. let me watch it as it's modified—a window into the computer. i want to use my computer _directly_, not going through whatever interfaces are supposed to make it "easy". *"easy" is bullshit*. programs have, to varying degrees, options, and we can partition them by whether they must be user-specified (e.g. a wifi network name), and sort them by how likely the user is to care about them; and we can even categorize them so that the user can configure categories that they care about. we can sort the options by degree of detail. and don't just use technical terms! allow me to highlight them and open a context-relative info page! you know, like a fucking sensible human would do irl?! i mean, seriously, i'm not meditating on this; i'm just telling what i'd naively imagine any person would do if they were in a computer's shoes. an "altogether" example: you must specify a wifi net name, and you're more likely to want to configure the channel than the tx power; the user configures what they know, then once they reach a point where they don't know, they continue to the next configuration step. don't show & ask the user about one option at a time! show them a plan (system of constraints) upfront, then have the plan modify upon the user changing values. of course, coming with software is foolish; i'll provide a list of wares. if i have none, you can suggest some. there's never a reason to bundle, except the rare circumstance that there's internet when writing boot media but not when using the os.
+
+current, most decent oses:
+
+* *gentoo*! compile your own wares. highly configurable, including build opts.
+* arch. officially x86 only. binaries. good for if you need programs that take too much to compile e.g. firefox or blender, though i prefer gentoo, with flatpaks for hefty bins.
+* openwrt? seems to be alpine but smaller and with good net support & security! maybe it lacks openrc.
+* there are many small, slackware-based distros :o
+
+i like these because they're hacker-friendly, unlike live distros, which, like most linux distros, are a bunch of complicated, crufty systems that aren't easy to modify. for example, tinycore has "tcz & scm extensions" but doesn't explain wtf they are, not even expanding their abbreviations, but apparently they're squashfs (and thus read-only), so...if i want to install programs from tinycore's built-in package manager, i guess those installs don't modify the extensions,...but the extensions are clearly functionality for programs...? booting [tinycore] into ram "protects system files from changes" but what if i want to modify system files?! i mean obviously i'll want to always boot into a system whose design isn't exactly as tinycore comes! or "user files & extensions are stored outside the base os"; ok,...so...stored on the boot media, or on another disk? does separate "user" storage imply that the user can't modify the non-"user" storage? oh! ok, "application extensions" are actually just fucking _applications_ i.e. programs & their files.
+
+* link:http://tinycorelinux.net/[tinycore] is 11MB (and uses 64M RAM), which beats gentoo's 248M. piCore exists, too. funnily, the non-gui package is called "core" and the gui-having one is called "tinycore"
+  ** TODO: there's no localectl nor systemctl nor loadkeys nor config wizard. also, idk how to install programs from vterm. documentation is poor. thus i prefer gentoo.
+  ** in "default/cloud/internet" mode, program installs don't persist.
+  ** "mount" mode: programs are installed to [TODO: some; either the boot media or another] disk, then mounted therefrom upon boot.
+  ** "copy" mode: programs are copied from disk into ram, which takes a bit more boot time. we actually can copy some and mount others, selectively via the _Appsaudit_ program. "mount" mode mounts from disk, so no ram use, there. the description for "copy" mode suggests that we can mix mounting & copying into ram.
+  ** note for default & copy modes: b/c the whole system is stored in ram, the more applications that you install, the more ram is needed. this said, applications run _fast_, so tinycore using only small programs on today's computers which have 8GB ram, you'll not want for anything. 
+* slackware-based link:http://www.porteus.org/[porteus] (small <300MB-ROM) live uses a "modules system" instead of traditional package management; seems similar to bsd ports. installs in only a couple minutes, is user-friendly, and "just works" *while maintaining simplicity*. even for a minimalist like myself, porteus may become my os of choice, at least until i make my own.
+
+for the raspberry pi (3B), the debian-based distro, of course, started and was bloated af. piCore was easy to install (just dd), booted quickly, leaving me at a cmdline w/o kbd remapping or any hint about how to config the system. i painstakingly followed the gentoo guide to make a bootable sdcard, but it didn't boot. gee, i sure do wonder WHAT the goddamn fuck went wrong :1 arch linux arm instructions are short, simple, and the fucker actually boots. beautiful. sadly, though, arch linux arm currently (sep 2026) comes with wpa_supplicant v2.11 which doesn't work properly with the rPi 3~5 nor pinebook pro, so i must update my system via ethernet after first boot.
+
+TIP: i read that void linux is similar to arch and bas an active raspberry pi community
+
 == the ideal os for minimalist hackers who love symmetry and smolcode
+
+obviously, no posix shell nor python, ruby, etc. only asm, forth, c; zig (maybe; idk about llvm yet); apl/k, sql, prolog. no go b/c it's not low-level enough (the openbsd lead's account of it not treating strings literally is enough), nor rust b/c it's just haskell trying to be c. no gcc nor glibc—large executable that produces large executables, and has too many damn options to sort through!
+
+TODO: how much is really needed in an os/kernel?
+
+the c standard, including link:https://en.wikipedia.org/wiki/C_standard_library[stdlib], tells developers which fns & syntax are supported by compilers. a c standard is as stupid as any standard. there's no std json c lib. a standard is just something included without you asking, as opposed to you bringing it yourself. apl's "standard functionality" is of the lang spec itself. good. c is confused: it's high-level but not much so, and it has _features_ Dx with more on the way, no less!
+
+c is an abstraction layer over ISAs, biased by the language semantics & syntax, and with the arbitrary features such as complex numbers. that c doesn't type by size itself opens such needless, stupid cans of worms as `<limits.h>` & `<stdint.h>`.
 
 NOTE: at least with host os using _programmer dvorak_ layout in linux on 104-key keyboard, you can't use virtual box for vms, since the number keys don't work.
 

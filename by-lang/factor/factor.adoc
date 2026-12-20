@@ -4,6 +4,8 @@ notes by nicholas chandoke
 
 == factor vs other programming languages / code systems
 
+it's general like lisp but terser. being general means that it lacks notation, which means that it's not as terse or suggestive as e.g. apl or c. syntaxes are language, and thus design, primitives. they're terse and generally have special precedence e.g. adverbs in j are higher precedence and left-associative, and the `&&` operator in c is low-precedence and `++` is high-precedence. these are carefully chosen to make programs short & more regular. another consequence of factor's generality, or perhaps simplicity, is that each token is whitespace-delimited, which forces lesser code density. this is only arguably more readable. in actuality, it's prettier, but not more readable. it means that we can't fit as much code in a given space, which menas that we can't appreciate a full program all at once. this said, we hardly can do that anyway, given factor's stack model that encourages writing many, small definitions, bloating the function ("word") namespace, and making the ultimate, expanded definition of most words extremely long, though not nested, since most words are `inline`. the fact remains that in (well-written) c or apl, arbitrary sub-programs are very terse, defined in terms of a specific, small set of efficient primitives, and don't feature nesting.
+
 factor is best b/c it minimizes any stuff that gets between you and code, and maximizes access & ease of understanding the code; and its code is simple, so there's minimal distance between the abstract thought and its code representation, and code is easy to refactor, which makes it a highly-interactive system, which means detailed, easy, immediate feedback and hackabilty. i've found it so for small scripts to polished, robust, end-user products. it's like coding elisp in emacs (rather, a usable variant of it, e.g. spacemacs) except that it doesn't malfunction each time that you sneeze or that a glacier falls off the antarctic ice shelf. oh, and without the parentheses.
 
 so yeah, very simple, terse, readable, efficient, refactorable, hackable, and comes with tons of functionality. in fact, its only shortcoming is that the executable sizes of compiled factor programs can be absurdly large (hundreds of megabytes) (also the factor binary itself (including the required `factor.image` file) is large: 130M). i would say that it being infeasably slow to use as an interpreted language is a shortcoming, but it is not: factor code is best compiled, which produces a fast executable that anyone can run. the need to compile it (and the compilation time needed) are no more undesirable than needing to have an end-user install a program just to run yours.
@@ -587,6 +589,15 @@ i forgot to put `clone` after the `SBUF" "` inside the `each`. i'd meant to push
 
 thus `V{ } [ ... ] curry` is fine—no need for `clone`.
 
+at least in the listener, `case` does not behave like it reads, and this is especially important for handling errors:
+
+[source,factor]
+-------------------------------------------------------------------------------
+[ 5 0 / ] [ class-of { { division-by-zero [ "hi" print ] } } 2array . ] recover
+-------------------------------------------------------------------------------
+
+prints `{ division-by-zero { { division-by-zero [ "hi" print ] } } }` like one would expect. however, if we simply replace `2array .` by `case`, then the whole thing throws a `division-by-zero` error! apparently, the way that `case` executes, despite `division-by-zero` being inside an array literal, which would usually interpret it as a symbol, here inside `case` it's being executed i.e. throwing the error! we can test this by replacing `division-by-zero` by an error that accepts more arguments. if we do this, then that error is thrown, despite not having enough arguments; the top of the stack is duplicated in the error's tuple slots. in fact, `case` seems to make the stack checker completely insane (again, in the listener; i'ven't tested in a properly complied vocab yet): ^i with `[ 5 0 / ] [ class-of { { api-error [ "hi" ] } [ 3 9 5 ] } case ] recover` shows ( x -- x x ), and indeed pushing an element to the stack then running, it throws the error! anyway, to get the intended behavior, prefix the error name in the array literal by a backslash.
+
 * when using packed tuple arrays, you get "matching failed." you should use `{ } map-as` instead of `map`
 * setting a dynamic variable has no effect, or dynamic variable is `f` even though you just set it. check whether you're executing it within a namespace combinator e.g. `with-file-writer` is ultimately defined in terms of `with-variables`, so any setting within its quotation will not affect the namespace outside the quotation! for example, consider `SYMBOL: myVar "~/test.txt" ascii [ 0 myVar set [ myVar get dup even? [ myVar inc ] when ] with-my-db myVar get 5 + . ] with-file-writer` where `with-my-db` is defined as described in `db.tuples` document, _Tuple database tutorial_. execution throws an error: "No suitable arithmetic method. left: f; right: 5; generic: +" `myVar` was set only within the context of the inner namespace—the one of `with-my-db`. within the namespace of `with-file-writer`, it was still unset. more precisely, after ``with-my-db``'s quotation finished, `myVar` was set back to the value that it had had before that quotation was evaluated. indeed, even when we move `0 myVar set` to the outer quotation, "5" is written to the file, not "6", because the increment occurred only within the inner quotation! `myVar` is reset to 0 after that quotation finishes!
 * confounding `map` errors: `map` maps into the same type as the thing being mapped over. if you want to map into an array then use `{ } map-as`. this is especially common if you're trying to map over a string.
@@ -806,6 +817,43 @@ prints
 108
 109
 ----
+
+timers seem hardly worth defining because they can be expressed in terms of `sleep` & `spawn`, and sometimes `loop`, directly easily. of the above example, i can change `[ 100 offset! ] 6 seconds later` to `[ 6 seconds 100 offset! ] "timer" spawn` and get the same behavior. of course, the difference between the "interval" & "delay" durations is `sleep` being called in `loop` or not, respectively. my argument against timers is the same as against "convenience structures" generally: having a separate structure suggests that it's worth having i.e. significantly being any of:
+
+* less work to correctly specify
+* briefer
+* simpler
+
+than specifying it inline each time. however, it comes at the cost of being more difficult to refactor. for example, i discovered timers in factor, then used it as a suggestion to write a fn that waits until the next daylight savings time change—an irregular wait time, which i accounted for by making the word recursive:
+
+[source,factor]
+------------------------------------------------
+: tz-updater ( idx -- )
+  [ 1 + [ tz-updater ] curry ] [ 1 + ] [ ] tri
+  load-transitions swapd [ nth ] 2bi@
+  TZ-OFFSET set-global
+  now/millis - 1000000 * f <timer> start-timer ;
+------------------------------------------------
+
+i curry the index, from which i derive a sleep time. when i wrote it, i thought about how odd it was to use recursion; i always prefer to use loops instead, so i wondered why it'd be so more difficult to use a loop. the answer is that i was using timers, which support only initial delay or a _regular_ interval. i used multiple timers, each with different initial delays, to effectively implement a variable-interval timer. this is so much more simply expressed in terms of true primitives:
+
+[source,factor]
+------------------------------------------------
+: tz-updater ( idx -- )
+  [ [ 1 + dup ] keep
+    load-transitions swapd [ nth ] 2bi@
+    TZ-OFFSET set-global
+    now/millis - 1000000 * sleep t ] loop drop ;
+------------------------------------------------
+
+then use `my-init-val [ tz-updater ] curry "mytimer" spawn`. the new definition is, in code & concept, simpler, cleaner, and more efficient.
+
+what's more, this version is much easier to fit into a tuple that i ended-up making later which takes a quotation, augments it to support logging, and can be used as an http service. because timers separate the quotation from the delays/timing, i could not simply use the timer nor its quotation in the tuple.
+
+so specific things are bad because they:
+
+* are suggestive, which may mislead the programmer's thinking, like squeezing a foot into a shoe with a small toebox
+* make refactoring or use in other contexts harder, within the same language, or especially when migrating to another language, since convenience structures are arbitrary, the less likely it is to to found in other programming systems. remember that coupling is ease for specific contexts, but in other contexts, one must decouple, which requires effort. generally, one should expect code to be used in various ways simultaneously or by varying over time, so use of coupled code is short-sighted: easy & appropriate now, but limiting & inappropriate soon enough.
 
 ==== mailboxes
 
@@ -1717,7 +1765,14 @@ factor comes with a framework for logging to log files. to clarify the factor do
 
 NOTE: use `path q with-log-root`, not `log-root path q with-variable`; the latter does not work, and the former has a specialized definition to accomodate multithreading.
 
-avoid using `with-logging` in your library code; use only `log-message` &al there, use `with-logging` only within the listener or in your main word. if you want to either log if possible, else print, use `log-root [ ERROR log-message ] [ drop print ] if`.
+`with-logging` doesn't belong in library code; only `log-message` &al do. `with-logging` is only appropriate within the listener or in your `MAIN:` word. if you want to either log if possible, else print, use `log-root [ ERROR log-message ] [ drop print ] if`.
+
+despite factor using the _global_ var at symbol `log-root`, `close-log-streams` uses a local dynvar, `log-files`. the easy way to setup logging for a server's services is to, for each service:
+
+. set global dynvar `log-root`
+. in each thread, set local dynvar `log-service` then, eventually, call `close-log-streams`
+
+if you'll have a service within another service (within the same thread) then it's probably best to use `with-logging` for the inner service, to ensure correct resource setting & resetting. i haven't looked into it, though; i'm just being safe.
 
 === reading tracebacks
 
@@ -2236,6 +2291,8 @@ the responder paths' are split on slashes, and the first one is tested against t
 -----------------------------------------------------------------------------
 
 so when the url path's first segment is `/fs`, the dispatcher will invoke `find-responder` which looks up a responder in a hashtable whose keys are the first segment of the uri path—in this case, a static file responder—then passes the uri path without the first segment to said responder. thus the uri path `/fs/path/to/file` translates to the filepath `path/to/file`. however, you'll find that `request get url>> path>>` is the full path including the leading `/fs`. the `request` object is never modified.
+
+btw, to serve directory listings, set the `allow-listings` attribute of the `file-responder`.
 
 this is by far the most elegant, simple, capable server design that i've seen. by this dispatch design, the url's path's 1st segment is the function, the rest of the path segments are the command line arguments, and parameters are given by the url's query. e.g. the command line `git commit -am 'my commit'` could be represented by the url `/git/commit?a&m=my20%commit`.
 

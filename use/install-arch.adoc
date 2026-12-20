@@ -6,6 +6,8 @@ TODO: virtualization softwares other that virtualbox, e.g. _GNOME Boxes_ and _vi
 
 NOTE: if installing in VirtualBox, after creating the VM, go to the side panel: _Settings_ → _System_ → _Motherboard_ tab → check the _Enable EFI_ checkbox under _Extended Features_
 
+TODO: why haven't i any notes on installing package `archlinux-keyring` to resolve pgp key import errors?
+
 . first, setting the keyboard to dvorak (if needed):
   . `localectl set-keymap dvorak-programmer` (on arch linux arm, if localectl fails, then just set `/etc/vconsole.conf` to `KEYMAP=dvorak-programmer`)
   . `localectl set-x11-keymap us pc105 dvp` # needed only if using x. i use sway now.
@@ -76,6 +78,12 @@ options root=UUID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx rw
 . exit chroot
 . `umount /mnt/boot /mnt`
 . if on bare metal, `reboot`; if on VM, `shutdown now` (since you'll want to remove the boot media before restarting)
+
+== ALL BOOTLOADERS
+
+kernel options: `loglevel=5 acpi_osi=! acpi_osi=Linux acpi_backlight=native`. the last 3 are for thinkpenguin laptops. tested on the t4 model.
+
+in grub, this is specified by `GRUB_CMDLINE_LINUX_DEFAULT="loglevel=5 acpi_osi=! acpi_osi=Linux acpi_backlight=native"` in `/etc/default/grub`.
 
 == rEFInd bootloader
 

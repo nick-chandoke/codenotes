@@ -1,5 +1,12 @@
 == kakoune
 
+* `["<register>]R` replaces selected text by register contents
+
+as said in `:help keys`:
+
+* "changes" (undo) history: ^j ^k
+* jump history: ^i ^o (see §jump list)
+
 TODO's:
 
 * learn about dead processes (e.g. `kak -l` lists a process followed by `(dead)`). closing that socket likely has to do with allowing tcp rebinding

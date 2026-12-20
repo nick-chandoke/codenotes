@@ -2,9 +2,17 @@
 nic chandoke's notes
 :toc:
 
+TODO: find where to put:
+* `+/xs` is nicer than `(apply + xs)` & (a b c):xs. i like that these just parse out of arrays, not so much distinguishing multiple fn args from an array of fn args.
+* regarding to avoid higher-order fns: modifying result is better than modifying function e.g. applying `-` after an operation is better than applying `negate` to an operation, then applying that composed function. a good generalization of macros & fns is to make composition non-trivial. dependent type systems such as typed racket's, or such multi-dispatch type systems as factors, can kind of do this well e.g. a rule that a function that reduces to the identity function is not contained in the ultimate result of fn comp.
+
 .spring 2025: factor vs k
 
 i like the stack _per se_. i less care about the brevity or non-redundancy that combinators provide, though they're nice, too. mostly, though, i just like that i can put things on the stack, each datum on the stack being its own concept/object, which, because it's on the stack, can be used anywhere; it's like easy, efficient global namespacing, but without the names. consider the `factorprefix` or `solve-quadratic` examples in the factor docs. it's just nice to see data transform one step at a time, and branch off into multiple computations at certain points of execution.
+
+.2026: factor vs k, atw c (especially taking design hints from picolisp), sql, or prolog
+
+factor's stack can code elegantly, but not much moreso than k. rather than combinators, all that really matters for any language's elegance is making definitions short, usually one line. apls are nearly concatenative, and they use few, single-letter variable names, and either nesting is disallowed (a small pain) or there's little nesting; so, refactoring is easy, and the code is not complex. the usual troubles of applicative languages are not present when there are few variables, one-line functions with hardly any nesting, and primitives or macros are composable, safe, terse, templated, regular. in these cases, one can always view the entirety of a function and understand it immediately because they aren't burdened with tracking state changes nor with determining variables' roles & relations to each other throughout the function. as i mentioned in the §2025 above, it's nice to see data transform one step at a time. just preserve that, yet keep obvious how parts of a program relate to each other; this 2nd part applicative style beats tacit style. i most greatly prefer the short, organized, clearly in/dependent expression clauses of sql & k, where variables represent sets/arrays, and we use aggregates/folds contrastingly to the default, per-atom functions, and we can use each [left or right] to relate elements 1:1, 1:n, or n:1, or use join exprs to *relate without regard to data structure, but instead only wrt abstract structure exactly as specified by relations*; this describes sql, and especially, prolog.
 
 ''''''''''''''''''''''''''''''''''''''''''''''
 
@@ -35,7 +43,7 @@ k is categorically better than j (except performance):
 * tables (ngn/k)
 * namespacing is dead simple. just `\d NS` to change the namespace to `NS`, and prefix its vars with `NS.`; or `\d .` to set the global namespace
 * fewer, overloaded verbs is better than more verbs many of which have a colon, which is harder to read
-* `#/2` combines j's `$/2` and j's `#/2`
+* `#/2` combines j's `$/2` & `#/2`
 * verbs can actually be defined with more than 2 args
 * more-sensible verbs both by notation and functionality e.g:
   ** `f\` instead of `f^:a:`, which is a more consistent mnemonic and syntactically plainer
@@ -76,7 +84,6 @@ NOTE: k trains are ambivalent *when used inline* e.g. `(1+2*!)10` returns `1 3 5
 
 verbs in j but not k:
 
-* key (group by): `{(!x),'.x}@="hello"`
 * rotate & shift are in k3 but not k6. rotate: `{,/|![#y;0,x]_y}`
 * k has no support for complex numbers? kinda whack. `%-2` gives `-0n`.
 * no `E.`. in k: `E:{((#y)':x)~\:y}`. (ratpack) parsers are better, though, since they generalize from mere equality to powerful patterns.
@@ -702,7 +709,7 @@ these symbols are used by cast ($/2) and type (@/1).
   ** `a:v` binds identifier `a` to value `v`
   ** `(a b c):v` binds identifiers `a`, `b`, and `c` to 0th, 1st, & 2nd values of `v`
   ** `aV:v` binds identifier `a` to `aVv` where `V` is a dyad
-  ** "unpack": `(v;...):y` pattern matches/binds e.g. `(b;(c;d)):(2 3;4 5)` binds `b` to `1 2`, `c` to 4, and `d` to 5.
+  ** "unpack": `(v;...):y` pattern matches/binds e.g. `(b;(c;d)):(2 3;4 5)` binds `b` to `2 3`, `c` to 4, and `d` to 5.
 * juxtaposed nouns (`y x`) or `y[x]` evaluate as `y@x`. multi-parameter function punning also works: `x[i;j;...]` is the same as `x.(i;j;...)`
   ** omitting an index on a side of a semicolon means "all" e.g. `("abc";"DEF")[;1]` returns `"bE"`
   ** selecting multiple indices at depth (a mix of amend & drill): `(4 5#!20)[(0 1;1 2)]`. the parenthesis make this one vector index rather than multiple nested indices.
@@ -725,8 +732,6 @@ you can assign at the head of a conditional clause:
 
 *note that it's `c`, not `:c`; the latter will return before `c` is even tested.
 
-TODO: understand indexing exactly. `(4 5#!20)[0 1][1 2]` differs from `(4 5#!20)[0 1;1 2]` and isn't indxing at depth (so says xpqz). he may certainly be correct, as idk what semicolon means.
-
 === verbs
 
 NOTE: suffix `:` forces an ambivalent verb's monadic form.
@@ -744,17 +749,17 @@ the following table's verbosity is between link:https://github.com/JohnEarnest/o
 | symbol     | monad                                                                  | dyad
 | `s:x`      | identity                                                               | almost always used as _bind local_ (`s` is an identifier.) also, if `s` is a datum literal, then `s:x` returns `x` i.e. it's the "right" function, which is useful in the verbs "amend" or "drill"; this use of right is necessarily useless inline, but the right-curried version is useful. rather, its utility is that when its right arg is curried, then it's the constant fn.
 | `::`       | identity (literally, `::` is the monadic form of `:`)                  | bind global
-| `,`        | make singleton of +1-dim                                               | *concat or dict union* (merges per key, discarding the left dict's value in lieu of the right's)
-| `<f\|i>#x` | *count*                                                                | *1. shape: truncate or repeat to make given length & shape, starting from the end if `i<0`; or 2. if `x` is a dict: select entries by (symbol or char) keys `i`; or 3. filter `x` by `f` [applied to its values]* (generally `f` returns a natural which is the count; 0 & 1 are the most common). *see notes & examples below.*
+| `,`        | return a singleton whose element is the argument                       | *concat or dict union* (merges per key, discarding the left dict's value in lieu of the right's)
+| `#`        | *count*                                                                | *if fn `y` or dict `x`: intersect `y` with `x`; else, fill new array of shape `y`, whose _i^th^_ elt is `X[i!#X]` where `X` is flattened `x`, or `X[(#X)-i!#X]` if `y<0` (implies that `y` is an atom). see notes & examples below.*
 | `+`        | transpose                                                              | add
 | `-`        | neg                                                                    | sub
 | `*`        | first val (atom)                                                       | mul
 | `%`        | sqrt                                                                   | div
-| `!`        | i. (0D) / permutations (1D); or dict's *keys*; print fn's internal rep | dict of `keys!vals`, or `div` if `num<0`, or `mod` if `num>0`; *div & mod are `denom!num`*
-| `&`        | *each elt elt times* ("where")                                         | min
+| `!`        | i. (0D) / permutations (1D); or dict's *keys*; print fn's internal rep | dict of `keys!vals`. _x mod y_ if `y>0` or `abs x%y` if `y<0`; note the swapped arg order! in all languages except k & bqn, operand order is _num mod denom_.
+| `&`        | "where". equivalent to `,/{x#'!#x}`                                    | min
 | `\|`       | reverse                                                                | max
 | `<` & `>`  | *grade* [keys by their values] up or down; or <<_io>>                  | less or greater than
-| `=`        | partition into nub & idxs; or identity matrix                          | atomic equality
+| `=`        | array's nub & their idxs; `{(!x),'.x}@=:` is _key_. or, ident matrix   | atomic equality
 | `~`        | `(0=)`                                                                 | "match" (total equality: same shape, values, *and types*)
 | `^`        | `(1^)`                                                                 | set `y`'s empty values (see chart above) to `x`; or *`Y` without any of `X`'s elts*
 | `_`        | floor or `>lower`                                                      | *`i_X`: drop [from end if `i<0`]; `Y_i`: `Y` without ith elt; `I_X`: split `X` at `I` (which must be monotonically increasing) into non-overlapping substrs* (see notes below); `f_X`: filter-out.
@@ -792,12 +797,12 @@ the following table's verbosity is between link:https://github.com/JohnEarnest/o
  6/)
 --------
 
-it's a shame that `*` is head instead of sign like it is in j. it's the only monadic operator that decreases the rank of its argument. `{x@0}` suffices, but is ugly. i think of +++*+++ not like "head" but instead like "derank" which ends-up doing head in the case of non-singletons as a mostly arbitrary but commonly useful case.
+`*` is head, as dereference operator in c is effectively head. it's the only monadic operator that decreases the rank of its argument. `{x@0}` suffices, but is ugly. i think of `\*` not like "head" but instead like "derank" which ends-up doing head in the case of non-singletons as a mostly arbitrary but commonly useful case.
 
 mnemonics:
 
-* `\` & `/` are just 'transcode"; the side that they're leading toward is the coding direction: `\` is like `<-`: `2\14` transcodes `14` (implicitly in base 10) into base `2`. `/` is of course the inverse.
-* aain, `\` & `/`, in the case of join vs split, think of `/` as fold `x` into `y`; this is join. then `\` is its dual.
+* `\` & `/` are just 'transcode"; the side that they're leading toward is the coding direction: `\` is like `<-`: `2\14` transcodes `14` (implicitly in base 10) into base `2`. `/` is, of course, the inverse.
+* again, `\` & `/`, in the case of join vs split, obey the "lean" mnemonic: `/` inserts `y` between each element of `x` (catenation), same as `/` when `y` is a verb. `\`, leaning the opposite direction, is the dual: split.
 
 NOTE: the special object +++`argv[]+++ can be indexed like +++`argv[2]+++ to get the 3rd element. however, you cannot do +++`env[`SHELL]+++; it's a domain error. you must do +++`env[]@`SHELL+++.
 
@@ -860,8 +865,44 @@ TODO: compare the two bounded distributive lattices: min/max, and the 2-element 
 
 ==== group (`=:`)
 
-* freq, which replaced group in later versions of k, is `(+/=)\:`.
-* similar definition, which implements group: `{n!(n:?x)(&=)\:x}`
+there's a link:https://gist.github.com/chrispsn/3450fe6172a7cc441d0819379ed3a32a[discussion of group] which i think is amazingly misguided, talking about implementing by cut & sort!
+
+.given definitions of group, copied from the gist, in case it becomes no longer accessible
+[source,k]
+---------------------------
+{&'k!(k:?x)=\:x} / simple version; or:
+
+{g:(&~x~':x i)_i:<x  / grade; cut; where; match-each-prior
+ x[*'g]!g@:<g}       / grade again (skip this step if you want the result sorted by key); index
+
+/ or, find where to cut by sorting a list of bools marking the first occurrence of each element (k9 2021 syntax):
+{u:a=!#a:x?x         / self-find to mark first occurrences (boolean list)
+ x[&u]!(u@)^<a}      / grade; cut; index; where; dict. (no empty case handling)
+
+/ freq impl
+{a:@[&#x;x?x;+;1]    / no sort or cut;
+ !/(x;a)[;&0<a]}     / just self-find, 0<, where, indexing.
+---------------------------
+
+what? implement group as a primitive, with the obvious definition:
+
+[source,cpp]
+----------
+HashTable group(Array a){
+  HashTable k = new HashTable<Value,Value>();
+  while(e=a.next()){Vector v=k[a];if(x)x.push(e);else k[a]=new Vector(e);}
+  return k;
+}
+----------
+
+if group is an adverb, then instead of pushing into vectors, it applies the aggregate function that you provide, which is uses less memory and is much faster, particularly when they return atoms, like in sql. generally, the best design is a fn from group key to values; that way, you can perform the inevitable computation on the groups, but enable the programmer to omit some groups. sql already does this with `GROUP BY ... HAVING ...`. seriously, i can't believe how perfect sql would be if it only supported sequences! Dx>
+
+* if group doesn't preserve order, then it's loses significant ability
+* freq (`#'=`), which replaced group in later versions of k, is `(+/=)\:`
+* similar implementation of group: `{n!(n:?x)(&=)\:x}`
+* _grade_ groups but doesn't store indices at which one group changes to the next e.g. `{x@<x}1 5 2 5 4 3 5 1 4` produces `1 1 2 3 4 4 5 5 5`; elements of the same group value are contiguous, so when iterating through the seq, just check what the group number is, or if it's different from the one alreday stored in the loop's state.
+
+whatever we say about group, though, remember that group merely associates select data with some computation. `f'=` applies one function (computation description) _f_ over each group; thus each group has its own, independent actual computation state/execution. or, `f g h'=` to apply a different fn to each group—generally, associating computations with groups. thus, having separate primitives for group, filter, 
 
 ==== `#/2`
 
@@ -1124,6 +1165,7 @@ TODO: add "seek" verb to ngn/k. takes a lambda from current position.
 
 * `0:` & `1:` are verbs to read (unary) or write (binary) lines or bytes respectively. unary: read from io descriptor `x`. binary: write `y` to io descriptor `x`.
 * the empty symbol is an io descriptor meaning stdin (when reading) or stdout (when writing). of course, you can use standard POSIX file descriptors `1` and `0` for stdout and stdin respectively. otherwise file descriptors may be gotten from `<:`
+  ** +++`0:1``+++ reads from tty, regardless of piping. +++`0:0``+++ reads from a pipe (the pipe's stdout).
 * other io descriptors:
   ** file paths as symbols, which may be absolute, or relative to the directory in which the k interpreter is running
   ** `"[host]:port"` where `host` defaults to `127.0.0.1`. *this does not support http(s)! it's tcp only!* if you want the usual www funcs, then interface k with cURL or something, somehow, such as via ``x`.
@@ -1168,6 +1210,8 @@ ____
 subprocs are executed via +++`x+++. it's unary and takes a 2-list whose head is argv, and whose tail is a string to pass to the proc as its stdin. example: what in posix shell would be `curl localhost:4000` is expressed in k as: +++`x(("/usr/bin/curl";"localhost:4000");"")+++. for portability, you'll probably want to use "env trick" the that haskellers / nixos users employ in their stack shebangs: +++`x(("/usr/bin/env";"-S";"curl";"localhost:4000");"")+++.
 
 NOTE: remember that single characters are atoms, and strings are required! e.g. +++`x(("/usr/bin/echo";"a");"")+++ will fail with a domain error because `"a"*` was used, but `,"a"` is needed; we need a string, not a character!
+
+TIP: call it as +++[`x(...);(::)]+++ to avoid printing useless "" to stdout.
 
 ==== serialization
 
@@ -1329,7 +1373,7 @@ as stated, the general case comes when `i=3`. `-n#` (here `n=2`) is the negative
 
 consistent with the binary case of "while", you can use a predicate instead of a number of times to perform the loop e.g. `+/[20>;0;1]` to get the 1st fibonacci number greater than 20.
 
-if `f` is `n+1`-adic, then we're doing a scan and `i` is an initial value. returned is `f.(,x),Y[;n]` where `Y` is `(y0;...;yn)`:
+if `f` is _n_-adic, then we're doing a scan and `i` is an initial value. returned is `f.(,x),Y[;n]` where `Y` is `(y0;...;yn)`:
 
 ---------------------------
 {x,y,z}\["ABC";"123";"abc"]

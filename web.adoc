@@ -24,6 +24,8 @@ to echo http requests, simply run netcat as a server (`netcat -l -p 8080`) then 
 
 === caddy
 
+NOTE: caddy does not support file uploads i.e. multipart POST! however, althttpd does, and you can use caddy as a reverse proxy to althttpd, so thta you have easy https but althttpd'd functionality!
+
 caddy supports link:https://caddyserver.com/docs/config-adapters[many config formats], but link:https://caddyserver.com/docs/json/[json] is its canonical one and supports all of its functionality. all config files ultimately are turned into api calls to link:https://caddyserver.com/docs/api[caddy's api]. the link:https://caddyserver.com/docs/caddyfile[caddyfile] format is recommended to write by hand.
 
 TIP: when running caddy on the command line (not as a service), prefix with `sudo -E` to (effectively) reduce permissions after the server binds to the port. idk the details.
@@ -59,6 +61,26 @@ localhost {
 because, although e.g. `/foo/thing.txt` would match the `root` directive, caddy would try to serve the file at path `/baz/foo/thing.txt`. unlike in some other frameworks, caddy's request matchers are not functions from uri path to handler! instead, the request (and so uri & its path) remain unchanged, and the matchers indeed just try to match against the request. this is actually the design that i'd expect; i came to expect the "map path [prefix] to handler" design only because factor uses it; but when i first tried to do it in factor, i thought that factor's design was stupid and "who'd think of that?! it's so confusing!". my conclusion is that both designs are fine, and both documentations suck, because neither plainly tells how the uri is routed! consider <https://caddyserver.com/docs/caddyfile/response-matchers>; it tells what mathers can do, and their syntax, and lists some builtin matchers, and where they "typically appear" (as config inside of certain other directives). it's a bunch of statements about some abstract structure whose definition is never given. we're programming, here: computations on data—definite, ordered structures of characters/numbers with precise, definite values—not mathematical abstractions. i can understand splitting a uri path by predicate, and mapping the sub-paths to computations a la `case/switch`. it leaves nothing to the imagination, and any fool can understand it immediately. i'll push for documentation to be simplified computations—not english, not the literal code: _basically_ the code, so that i know _literally but not precisely_ what the code is doing. btw, the other amazingly stupid yet common blunder that caddy's docs made is to provide such simple examples that they illustrate the most basic case, and suggest nothing about non-trivial cases. wildcards aren't illustrative, and are usually too encompassing, like the `Any` type in typed languages, or the identity function. i want to see structure, and know how parts of a system interact, far more than i want to see a simple system that achieves a commonly desired result.
 
 TIP: for a production server, disable the admin interface to remove link:https://bou.ke/blog/hacking-developers/[a localhost vulnerablity] (which i haven't tested/verified, but it seems that it applies to caddy's admin interface). this isn't necessary if caddy is the only network-facing service, but that's just one more risk to track.
+
+==== security config
+
+* generated 2025-12-23, Mozilla Guideline v5.7, Caddy 2.8.4, modern config
+* https://ssl-config.mozilla.org/#server=caddy&version=2.8.4&config=modern&guideline=5.7
+
+[source,Caddyfile]
+----------------------------------------------------------------------------------------
+example.com {
+  tls {
+    # Note: Caddy automatically configures safe TLS settings,
+    # so 'ciphers' and 'curves' may safely be commented out to use Caddy defaults.
+    curves x25519 secp256r1 secp384r1
+    protocols tls1.3
+  }
+
+  # HSTS (63072000 seconds)
+  header Strict-Transport-Security "max-age=63072000"
+}
+----------------------------------------------------------------------------------------
 
 == cgi scripts
 
@@ -212,7 +234,7 @@ if netcat had had dependencies that bash hadn't had, then we'd include those dep
 
 TIP: why not to just copy the dependencies to their resolved paths is that possibly many executables refer to common shared objects by different names. we can have multiple links all of different names that point to one common file, and this is better than keeping multiple copies of the same file each having different names.
 
-====== appendix: variants of this process that have been supposed to work, but don't
+====== variants of this process that have been supposed to work, but don't
 
 before i developed the above method, i first tried to learn from others. here are some solutions that i was told work, but didn't.
 
@@ -288,6 +310,33 @@ chmod 600 /chroot/httpd/etc/ssl/private/ca.key
 chmod 600 /chroot/httpd/etc/ssl/private/server.key
 --------------------------------------------------
 
+==== uploading/receiving files (dropbox)
+
+TODO: this method fails for some unknown reason if the file is too large. must be a defect of althttpd, not cgi. i must run it verbosely. the example that failed was 391 MB. btw, that's a mere 3:30 video recorded on an iphone 16. are you fucking kidding me? i have whole _moies_ that are 500M.
+
+if you don't have a multipart form parser, then the actual file, at least when uploading only one file, starts after `0xd 0xa 0xd 0xa`; then trim the `0xd 0xa` followed by the rest of the form boundary (given at the start, ends in `0xd 0xa`).
+
+NOTE: default in `althttpd.c` is `#define MAX_CONTENT_LENGTH 250000000` (250MB).
+
+this project will be in directory `/home/nic/servertest/`. 
+
+./home/nic/servertest/index.html
+[source,html]
+-----------------------------------------------------------
+<!DOCTYPE html>
+<html><head><title>test</title></head><body>
+  <form action="/cgi" method="post"
+        enctype="multipart/form-data">
+    <input name="f" type="file" accept=".jpg, .jpeg, .png">
+    <button type="submit">upload!</button>
+  </form>
+</body></html>
+-----------------------------------------------------------
+
+run `althttpd -root /home/nic/servertest/ -port 8080` then, in a web browser, load `http://localhost:8080`. the multipart form data is passed to `/home/nic/servertest/cgi`'s stdin. many multipart form parsers exist. i recommend <https://github.com/iafonov/multipart-parser-c/>; accordingly, `cgi` is an executable compiled from some simple c program that i wrote which uses that parser.
+
+TODO: does redbean make uploading files easy? namely, does it have a multipart form parser?
+
 == certificates
 
 === https localhost
@@ -310,6 +359,8 @@ the cert (file) is like a public key plus metadata.
 NOTE: for oauth, if your provider disallows "localhost" (or "::1"), then add a dummy to "/etc/hosts" to direct to localhost, then supply that dummy to the oauth callback url.
 
 ==== creating & installing certs
+
+or just use caddy, and let it automagically handle it.
 
 ===== mkcert vs link:https://github.com/jsha/minica[minica] vs. link:https://github.com/OpenVPN/easy-rsa[easy-rsa]
 
@@ -349,3 +400,19 @@ next, import `~/.easyrsa/pki/ca.crt` into your browser's ca list, then create a 
 -------------------------------------------------------
 
 cert & key files are created at `~/.easyrsa/pki/{issued/localhost.crt,private/localhost.key}`.
+
+== security
+
+you can avoid link:https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF[csrf] simply by using the `SameSite=Strict` cookie attribute for your login/auth/user cookie and requiring the cookie to have access all consequential requests, responding with e.g. 403 otherwise.
+
+== debugging
+
+to debug web apps you must inspect web traffic, of course. however, these days, most web traffic is encrypted. thus you must install a proxy that leverages your local ca to decrypt the web traffic for logging & stream editing. this is equivalent to mitm'ing yourself.
+
+tools to try:
+
+* aur/privaxy-bin
+* aur/hyperfox-bin
+* extra/mitmproxy
+* extra/mitmproxy2swagger
+

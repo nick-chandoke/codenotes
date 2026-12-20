@@ -15,6 +15,8 @@
 | factor  | A       | sus                | v.high  | no     | high       | no
 |===========================================================================================================
 
+the trouble with haskell, lisp, etc linked list (cf array)-focused langs is that that structure is not random access; it's sequential access, like a tape, though you can split or join the tape freely. i much prefer maps from numbers to values than a tape that i can read only one way (unless it's doubly-linked or a zipper—both of which are crufty).
+
 * also rust, go, zig, odin, futhark.
 * btw, (better) alternatives to haskell: ocaml, erlang, pony
 

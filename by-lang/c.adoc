@@ -142,10 +142,12 @@ for(int i=0;i<n;){printf("%-5s",x[i]);i++;putchar(i%TperLine?32:10);}return 0;
 
 == arrays, pointers, and fn args
 
+.correct code
 [source,c]
 ------------------------------------
 #include <stdio.h>
 #include <stdint.h>
+// m & n can be any values
 void f(const char x[m][6]){puts(*x);}
 int main(){
   const char stuff[n][6]={"hello"};
@@ -153,10 +155,11 @@ int main(){
   return 0; }
 ------------------------------------
 
-* all of a multidimensional array's dimensions, except the first, you must specify, in all declarations, including fn args in the signature. gcc is fine with me putting any natural numbers in place of `m` or `n`; or, i can simply omit `m` and/or `n`. both non-leading dimensions (and, i'm assuming, all, in the general case) must equal.
+you must specify all of a multidimensional array's dimensions, except the first, in all declarations, including fn args in the signature. gcc is fine with me putting any natural numbers in place of `m` or `n`; or, i can simply omit `m` and/or `n`. both non-leading dimensions (and, i'm assuming, all, in the general case) must equal.
 
-strangely, the following segfaults:
+strangely, the following compiles but segfaults when run:
 
+.incorrect code!
 [source,c]
 -------------------------------------------
 void f(const char*const*const x){puts(*x);}
@@ -166,7 +169,7 @@ int main(){
   return 0; }
 -------------------------------------------
 
-and doesn't compile without the cast; it gives compile error, "incompatible pointer type. expected ‘const char * const* const’ but argument is of type ‘const char (*)[6]’". how is `const char[][]` not a more specific version of `const char*const*const`? i'm thinking:
+and removing the cast makes it fail to compile with error, +++"incompatible pointer type. expected ‘const char * const* const’ but argument is of type ‘const char (*)[6]’"+++. how is `const char[][]` not a more specific version of +++`const char*const*const`+++? i'm thinking:
 
 -----------------------------------------------------------------------------------------
 const char*const*const
@@ -193,18 +196,19 @@ leave
 ret
 ------------------------------------
 
-i mean,...it's not `char**`, yet it can be dereferenced once to give a string, and twice to get a `char`...?! `const char*const x=*stuff; puts(x);` is just fine, though;, which means that i can do:
+i mean,...it's not +++`char**`+++, yet it can be dereferenced once to give a string, and twice to get a `char`...?! +++`const char*const x=*stuff; puts(x);`+++ is just fine, though; which means that i can do:
 
 [source,c]
--------------------------------------------------------------------------
+---------------------------------------------------------------------
 void f(const char*const x){puts(x);}
-int main(){ const char stuff[][6]={"hello","jer"}; f(*stuff); return 0; }
--------------------------------------------------------------------------
+int main(){const char stuff[][6]={"hello","jer"};f(*stuff);return 0;}
+---------------------------------------------------------------------
 
 so...after an array is dereferenced, it acts as a pointer—which i already knew—but before it's dereferenced,...how does it compare to pointers?
 
 ok, so, if you want to use a pointer to iterate through a list of strings, do the following:
 
+.working code again
 [source,c]
 ----------------------------------------------------
 int main(){

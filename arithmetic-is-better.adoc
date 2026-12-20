@@ -1,12 +1,75 @@
-= when direct arithmetic is best for coding (it's often)
+the important thing to remember is that all computing is just relating indexed numbers: putting particular values in particular places at particular times; then arithmetic or boolean tests are done on them. there are no magic firmwares nor libraries. there's no magic. it's _all_ just numbers in _places_. i dislike saying _boxes_ because that implies boundary. numbers, however, are not so definite. consider the number `"zbt"`; it's three bytes, or 24 bits. it may be interpreted as a 24-bit rgb color, or perhaps it's a bit sequence, or perhaps a sequence of nibbles. it exists somewhere in memory; it may be a substring. it may be all of these, though being so many things simultaneously is unlikely. the art of coding is identifying how to encode information into phenomena—in the case of digital register machine computers, this means registers of a given size which may be accessed in various ways, e.g. by bit masking or accessing sub-registers e.g. the half-word register which resides in the word register. under this "boundaryless" view, indices may as well have various widths, too, e.g. "the 5th bit of the 3rd character" rather than all indices being expressed as natural number of atomic unit (namely, the bit). this is simply mixed radix indices: the number `3 5` where the least digit is the bit number, and the upper ones are byte, double-byte, quad, etc. mixed radix really demonstrates the essence of number itself: value which is perfectly abstract, having no canonical form; even bitstrings, the simplest representation, say nothing about how the bits shoud be interpreted then related as distinct variables in a relation. indeed, without interpretation (decoding), any arguable meaning about encoded information is useless. all meaning must be encoded & decoded without error or mutation, in order for meaning to exist at all (except _purely_ abstractly)! similarly, something must actually _compute_ a mathematical relation in order for it to be real. this is why computing is necessarily the boundary between pure math and anything real.
+
+.bit ops reference
+|===================
+| OR   | either set
+| AND  | both set
+| NAND | neither set
+| XOR  | not equal
+|===================
+
+TODO: analog computing uses signals. each voltage is a signal. we may superpose them, and extract them via fourier decomp. i'm using real numbers and integers in digital computing, but i want beyond that: to know exactly what "logic" is in terms of signal transforms. why do we (or do we) need digitization? i know distinction of data to only need to be preserved in programs though it may be stored any way; all that matters is that we _can_ separate them. how can we avoid logical primitives? what analog devices would serve as alternative to `goto`? consider the k notes: "loop-array equivalence" and following sections (e.g. using arrays instead of lambdas), and "methods of accomplishing short-circuiting: trim then iterate", noting that arrays can be expressed well by superposed signals. i really must study pure information itself as signals. signals are numbers but more suggestive of being blobless and superposable. signals are pictured as waves, which are certainly more malleable seeming than numbers, which are usually thought of as a sequence of discrete digits. at least for my mind, discreteness cripples my thinking about information itself. think about how analog signal manipulation devices can be combined, and how i can represent operations as data themselves, or—an alternative perspective—representing all transforms by a purely arithmetic canonical basis e.g. for bits, AND is min, OR is max. bitwise ops are just these same ops but arrayified; this is accounted for already in apls (and thus in analog designs) by representing bit arrays as ordinary arrays.
+
+TIP: xor tests equality while preserving all information
+
+-0=0, and negation is off from not by 1
+
+expressing `(n==1||n==2)` by referencing `n` only once: // a simple version of my inital problem, which was `n==11||n==1`—generally, testing set membership.
+. `n==2` is `!(n^2)`, which in asm would just be xor 2 then a jz or jnz.
+. you can instead `n&0b1111...10==2`
+...
+
+yk what? squaring is a bit of a silly concept because it's degenerate: it's a particular case of both multiplication (x*y s.t. x=y) and exponentiation (x^y s.t. y=2). it leads to silly questions like, "hey, isn't it odd that square root is commutative with multiplication, e.g. sqrt(64)/10=sqrt(64/10)?" when really, no, it's obvious, because squaring/rooting is just multiplication/division described by a slightly briefer notation! it's only when the exponent is greater than 2 (or is non-integral) does _exponentiation_ actually achieve its _meaning_: that thing that warrants it being its own concept: the _iteration_ of multiplication—something beyond multiplication itself. also, nth root divides into equal factors instead of into increments. logarithm fixes the factor then tells its count.
+
+TIP: division by zero is the same as asking, "starting from zero, how many times must we increment by zero until the sum equals the numerator?" of course, the answer is that no number satisfies—not even infinity. such a computation does not converge. the question about dividing by zero really depends on the domain, too. suppose that we start from the unit, the fundamental value. suppose we define addition. repetition gives rise to multiplication and the rest of the hyperoperation series. inverses are just a (frankly, silly) way of denoting holes/variables in predicates. i much prefer `3+B=8` than `8-3` b/c it's clearer: subtraction appears as its own operation, but truly, it is not; addition is the only concern, here! rather than giving every operator an inverse (needlessly duplicating the number of words, symbols, and—some people may suppose—concepts), let it be understood that all computations may be considered in reverse, just as they may be looped; in fact, even more generally, we may express computations in terms of some "control flow" index that represents the computation's state at that point. i'm basically describing a state machine. expressing all computations in terms of addition & loop frames all arithmetic as a very simple computation. we're still only with integers at this point. division suggests rationals; but what really are the _reals_? how do we define them from integers, and are rationals even philosophically justified? they exist only wrt division, but what is division? what does it mean? of course, anyone can come up with any arbitrary axioms then calculate their implications, but this is generally meaningless! negative numbers express a difference in terms of context-dependent opposites, if an opposite concept/value exists for the given value in the context. for all contexts, though, negative numbers represent offsets. for example, one cannot have negative food, but may lose any food that they have. usually, negative numbers represent nothing real; for example, negative money is a debt, which is nothing real: just an agreement to pay a positive amount, or one party demanding money while the "debtor" simply elects to not acknowledge any debt. debt cannot be observed, because it is imaginary. it can only be calculated/justified by some assumedly-correct, unverifiable record of a possession-transfer model. anyway, i only talked about addition & unit so far! why invent zero in the first place? it's the _identity element for addition_ i.e. the element that makes the arithmetic void. why the hell would one have such a thing? why have the concept of an identity function, an empty program, a nop? it's ridiculous enough alone; to baffle oneself with questions about how a _void element_ for _addition_ behaves for _division_ is beyond ridiculous!
+
+it's important to know that it's just digit strings. 1.6 is just 16 with a dot. think of it as a rational: 16/10. separate it into those two component informations. you can treat it like an integer, just that after you do all your integer arithmetic (including any bitshifting), divide it by 10. or, in other terms: 1.6 is the fixed point representation 16 with one decimal place. when do decimals actually affect computation? not for elementary arithmetic! if you use roots, logs, & exponents, then they affect, though i'ven't yet studied how one can do these with fixed-point values. i haven't even studied how to calculate these operations, nor what they mean, nor their patterns of radix.
+
+_secret life hack_: add negative numbers rather than subtracting positive ones, and watch your worries about commutivity disappear! >:O
+
+= direct arithmetic is best for coding
+
+ideally, i'll make an apl where verbs are asm instructions. since it's an apl, the verbs are designed to work together idomatically. thus the use of particular registers will be implicitly coordinated. q's: bits vs idxs; which prims & why (avoid prims that ought to be e.g. make padding implicit, not requiring a verb to manually do it. similarly, the programmer should check index bounds as needed, since it's often unneeded; however, there should be a verb to make that easy, to avoid any boilerplate, since it's common enough); ....
+
+[quote,wikipedia]
+_type punning_ is a common term for any programming technique that subverts or circumvents the type system of a programming language in order to achieve an effect that would be difficult or impossible to achieve within the bounds of the formal language. 
+
+beautiful! type punning is accomplished via `union` types or casting. indeed, language is too constrained because it is entirely about _meaning_ rather than *uninterpreted* _matter & form_. though language itself, by defining, naming, describing (enumerating a thing's/class's properties) does not necessarily constrain, it is, as interpreted by the human mind, so suggestiive of conceptual division/exclusion, that it practically may be assumed to be bound to doing so; people tend to see multiple words as multiple unique, mutually exclusive things, though they actually may overlap much. avoiding types avoids division.
+
+types, like words/definitions in language generally, exist to divide concepts. an example of useful non-division/non-typing of data/info is in my stock trading bot:
+
+datetime
+holiday
+
+remember that the primary purposes of this are: 1. to know our data—what exactly its bounds are, what its essential information are; and 2. to enjoy the simplicity, flexibility, and natural symmetry of numbers, and to know that it's the only format that we need, which means that we can use it without hardly any [regard to choice of] programming language. efficiency and other portability are beneficial side effects. the other main benefit is that all numbers are known immediately; we don't need to define them; we simply only specify them e.g. `3` in code is known, as is `34626542355424653` despite not ever defining it. principles like "don't repeat yourself" don't apply here; we can and should repeat freely. for example, we may say "either multiply these numbers or add them" and we'd write it as `if(c)a*b;else a+b;` or in a functional language such as j, +++a *`+@.c b+++. however, without higher order functions and without branching, *we seemingly must either: 1. use both `c` & `!c`; or 2. use `c` once but couple `a` & `b` into one structure that can be effectively indexed by `c`*. my solution is, if `a*b` & `a+b` are single words, to put them into a single double word, then rotate that vector by `32*c`, then mask with `(1<<33)-1`, which is more computation but performs faster! ...well, ok, i was going to write it in c—i got as far as `(a*b)<<32|(a+b)`—but then learned that there's no rotate primitive in c, even though x86 asm has instructions for it. risc v doesn't, though, so fair. ok, so let's do a simpler variant that doesn't rotate: just mask instead: `(0x1ffffffffL<<32*c & a*b<<32 | a+b)>>32*c`. this isn't much better, namely since it uses `32*c` twice, but at least `c` can be replaced by `32*c` then i'd reference only `c` twice,...but still, i want to reference it only once! anyway, it ought to be further developed. btw, i'm astonished that i didn't need more parentheses. in assembly, we could push each of `a*b` & `a+b` to the stack, then use `c` as an offset to mov that value into a register, then pop the two off the stack. also, if available, simd is best for this: `{ c !c } * { a*b a+b }` then unpack & add the results together. i conclude that in the general case, the `c*a | c*b` pattern is best. without using data structures or jumping, we've very limited in expressing choice symmetrically! the least expensive techniques for general choice are `switch` or lookup in an array stored in cache, or perhaps using the stack as a small, short-lived array. *there is no avoiding that symmetric choice requires all data to be of the same structure which can be selected from by an index.* however, perhaps this is not an appropriate statement if we code it by self-modifying code.... i should investigate that.
+
+regarding knowing the data, one mandatory, natural part of this technique is that we always design our encodings from the significance of our data i.e. which of the data's properties we care about and how how we care about them i.e. which (arithmetic) operations we perform on them. the data & ops always go together! thus, whereas current common program design practice is to make things as general as possible—thus permitting flexibility at the cost of being cumbersome, i advise to make everything be as specific as possible, exploiting the specifics to make data & ops bespoke.
+
+my thesis here is that rather than overload operators, structure data to work with the usual arithmetic operators, and pack data into words instead of structs. also, linearize with abandon; simplify whatever you can afford to. and rather than designing for general cases properly, code for the actually likely particular cases just well enough. for example, if you have a fn that works on all timestamps, but the only inputs will actually be timestamps in increments of 15 minutes within the range of 4:00 to 20:00, then code for that.
 
 NOTE: this "coding" method (see "coding.adoc") based on arithmetic, information theory, and development with regard to the machine's architecture, which i discovered & developed myself, is apparently already a known practice called link:https://vimeo.com/649009599?fl=pl&fe=ti["data-oriented design/programming"]. i've only just discovered this term, so i have yet to compare my perspective with common knowledge. i basically developed my method from apl (all data is arrays of numbers, and we exploit number theory to the hilt). also see link:https://github.com/simongog/sdsl-lite/wiki/List-of-Implemented-Data-Structures[the succinct data structure library].
+
+TODO: consider defining sort (or grade) on numeric structures (cf data structures) for speed. how would we do it elegantly & efficiently in c w/o fn pointers?
+
+TODO: redefine common algorithms, now for simd or registers, such as the bins (`I./2`) example below.
+
+let structure be coded by indices, not pointers.
+
+.efficiency-crazy?
+
+this isn't about bending over backwards to be maximally efficient. it _is_ more efficient, but efficiency doesn't always have a cost; and when it doesn't, they call it "elegance". indeed, this method is all about elegance, beauty, ease, flexibility, all at little cost. by using only numbers, we make our code work on any system: any isa—risc, cisc, tpu's, fpga's, both digital & analog computers, any programming language. numbers are amazingly symmetric & algebraic. they also require no definition (e.g. as structs and their operations on them do) and all values may be entered as code literals. put it this way: given that you can code well using numbers, why use anything else? learn number theory and algebra instead of much of programming.
+
+programs typically have much redundant information. consider storing an array of dates. we store ymd or millis timestamps. why store 64-bit millis if we only care about the day? store the jdn intstead. but why store the jdn when you can store the offset from the min elt of the set? is there a pattern to the days, and so is there a simpler way of representing them? this isn't just compression or saving the computer computation; it reduces the data, and hence the program, which means that there's less for you to need to consider, and fewer functions that you must write, import, or call, to convert values or work on values of a special type. for example, if we can use jdn's, then we don't need some `Timestamp` class nor its methods. we can just store the values in a properly-aligned array of primitive values (e.g. `short[]`), and operate on the days using the usual arithmetic e.g. `+` & `<`. complexity always correlates not only with the size & efficiency of the program that is produced and runs, but also the amount of code that you must consider, which reflects the amount of thought that you must give to managing those details that are only about the code rather than the actual information being encoded! *when we reduce the value and count of values, then we're afforded to use numbers as arrays of numbers, which makes array operations trivially efficient, which means that we can do convenient things that we usually would avoid because usually those operations on true allocated arrays would be ridiculously inefficient to use for little things all over, throughout a program.*
+
+we search for & exploit symmetries. the beauty of symmetry is that we always simultaneously get both efficiency & simplicity.
 
 .terminology
 
 `and` & `or` should be called `both` & `either`—or even better than these binary versions, their n-ary versions _all_ & _any_—at least when one is first learning/introducing the concepts. even by the time one gets to boolean rings, they should be "product" & "coproduct", though "and" & "or" are terser....  really, "any" & "all" are clearest, which naturally mean, for booleans, "any or all [of the nth bits is/are set]."
 
-.some factor stuff
+perhaps the most well-known example is unix file permissions expressed as a 3-digit octal number. it's one octal number representing a 3×3 matrix of booleans.
+
+== an introductory example
 
 [source,factor]
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -14,10 +77,10 @@ NOTE: this "coding" method (see "coding.adoc") based on arithmetic, information 
 : mins-since-midnight ( timestamp -- mins ) [ hours>> 60 * ] [ minutes>> ] bi + ;
 
 ! direct translation into arithmetic version
-: mins-since-midnight ( millis -- mins    ) 60000 /i 60 /mod [ 24 rem 60 * ] dip + ;
+: mins-since-midnight ( millis -- mins    ) 60000 /i 60 /mod [ 24 mod 60 * ] dip + ;
 
 ! actually sensible version when one reasons from arithmetic originally
-: mins-since-midnight ( millis -- mins ) 86400000 rem 60000 /i ;
+: mins-since-midnight ( millis -- mins ) 86400000 mod 60000 /i ;
 
 ! timestamp version, where ``midnight``'s expanded definition is `clone 0 0 0 [ >>hour ] [ >>minute ] [ >>second ] tri*`
 ! obviously the arithmetic version is simpler, has fewer instructions, is shorter, and is trivially portable to any programming language, including risc assembly
@@ -70,6 +133,8 @@ where `i1` & `i2` are the maps to determine bool 1 & 2 respectively, and `x n bi
 
 if you wanted to be freakishly efficient, i'm sure you can pull this off in like 3 opcodes using simd~
 
+NOTE: in retrospect, i should've just used two bitvectors instead of storing one large number with two bits per item.
+
 .representing stock market status
 
 i could use symbols, but i can use arithmetic in a lovely, natural way:
@@ -97,7 +162,97 @@ the use of arithmetic as a design generalizes: exploit special _values_ rather t
 
 this is basically the same fact as using data instead of higher-order functions e.g. in j, `x u/.y` (group by `x`) uses grouping vector `x` instead of taking a grouping function. usually `x` will be (the result of) some function of `y`. why mandate that we apply on operation to `y`? granted, if we do, then we can just specify the identity function, but isn't it dumb to say "we're going to apply an operation but that operation is a no-op?" just don't mandate the operation!
 
-== summary
+== technique
+
+* in a bit array, `b[n]` is expressed as `b|1<<n`
+* ints are stored as 2's complement. floats have one sign bit (msb).
+* usually you should use ℤ instead of ℤ/2 proper. the only useful transforms into ℤ/2 are order relations (gt/e, lt/e), `max(1,x)` (equivalent to `x>0`), or `!x`. the majority of operations that you'll do will be arithmetic that commonly exploits properties of 0 vs non-zero, but not 0 vs 1.
+* all comparison relations, including equality, are expressed by difference being neg, 0, or pos. see x86 `test`, `cmp`, & eflags register (namely the zero, overflow, and sign flags).
+* there's never any reason to use ℤ/2 especially. naturally, if you have a mask, and want keep your operations closed on that domain, then you'll use operations that retain that closure: namely min/and/intersection & max/or/union. if you use plus, then you can generally expect the result to be ℤ, if not ℝ or ℂ. however, you can always convert any vector to ℤ/2 trivially. the question is, then: why would you ever want to convert to ℤ/2 when the fact of something being 0 or non-0 is already obvious?
+  ** for example, i had some code that tested whether a day was a weekday: `dayOfWeek%6==0`. i would sleep the process through the weekend. this means that i must not only know whether the day was of the weekend, but also know how many days until the next weekday. i need to identify a common property shared by 0 & 6 but not any in 1..5, or transform either 0 or 6 so that it gains such a shared property with the other. the common way to split an interval is by less-than. anyway, the number of days until the next weekday is, given a julian day number, `d`, and an earlier julian day number of a sunday, `s`, `max(0,2-(d-s+1)%7)`. `d-s` is the number of days since sunday; this gives the day of week. `+1` rotates; addition & subtraction are, under mod, rotation. `max(0,2-...)` reflects that there are at most 2 days that we must ever wait. this operation's key information are clamping to [0,2] and reversing the order i.e. rather than `n` meaning the distance from lower bound, 0, it's the distance from upper bound, 2.
+  ** TODO: is the number of times that a datum must be present in an expression never fewer than the number of asymmetries of the total expression?
+* test (order relations), min & max (which are in x86 & risc-v), %, + - * /. floor & ceil aren't for ℤ; they're only for ℝ\ℤ.
+
+TODO: see how j implements `b.`. i'd like to use numbers in lieu of functions as much as possible!
+
+all computations are just this vs those i.e. "current data now, the rest next/later". that's partition/complement.
+
+.modulus
+
+modulus is, like integer division, usually a slow instruction. it's defined in terms of division: `a%b=a-(b*(a/b))`. division is slow, unless the denominator is a power of two; then we can divide by shifting right. however, then a simpler computation works anyway: `a&(b-1)`. i was told this equivalence by someone else; idk why it works and haven't thought about it yet. anyway, this is yet another advantage of using arrays whose sizes are a power of two (the other being memory alignment,...i guess; i really don't know much about that yet), i mean, at least if you're using it as a ring buffer.
+
+i have yet to read many open articles that i've found about fast division & modulus.
+
+i thought a big-brain strategy for some occasions: to use overflow instead of modulus: `int myBuf[65536];unsigned short i=0;while(1){f(myBuf[i++]);}`. in other words, `i++` with overflow is equivalent to `i=(i+1)%REGISTER_SIZE`.
+
+instead of `i=(i+k)%n`, when k<n, `i=i+k>n?(i+k)-n:i+k` works (and simplifies to `i+=i+k>n?k-n:k` if `k-n` is signed) and might compute more efficiently. simple case is `i=i==n?0:i+1`, which is usually already handled by a `for` loop.
+
+=== intervals
+
+* any single number `n` canonically represents `[0,n]` but may represent any interval having `n` as one of its boundaries.
+* b-a is #[a,b] and direction i.e. whether progressing toward `a` or `b` increases or decreases. implements comparison relations: lt, gt, eq.
+* min & max can be thought of setting interval bounds or intersecting: [a,b]∩
+* mod makes the interval periodic; thereunder, add & sub are rotation.
+* x∈[a..]|p(x) corresponds to `for(x=a;!p(x);x++)`. we can run this as many times as we like, continuing from `x+1`. this is effectively a generator. you can do `[a..b]` with a large `b` to ensure termination.
+
+bit sets:
+
+* and is all
+* or is any
+* xnor is equalty
+
+if you want any of these operations on sets of arbitrary values, then just first map elts to ℤ/2.
+
+relatedly, good & bad status codes should be the least or greatest values in their status code set so that we can fold through a collection of codes with min or max to easily see if all are good.
+
+=== mutation instead of combinators (when available)
+
+combinators associate data with comptuations on them. combinators are used as a syntax improvement; no one ever concerns their computational efficiency. that said, combinators should always be able to easily be made to be efficient. idk how languages (namely common lisp, since it's the only one that i know of like this) that compile to machine code (not a vm) use labmdas, but other languages may use lambdas to implement combinators. in c, we can simply use macros. this said, when we use arithmetic for everything, our code is pretty terse, so combinators wouldn't save us much space nor would they ease refactoring much.
+
+consider the factor code
+
+[source,factor]
+-----------------------------------------------------------------------------
+: f ( y m d -- z ) [ 14 over - [ 4 /i + ] [ 12 * + ] bi-curry bi* ] dip + + ;
+-----------------------------------------------------------------------------
+
+it dips under `d`, then does `+ +`. rather than keep multiple data on the stack then fold them down at the end, we can fold them into a sum at every step. this is true of all associative operations. since i want to demonstrate mutation instead of combinators, i'll avoid using any stack entirely, so that you can't argue that e.g. `dup` or `swap` represent combinators.
+
+[source,factor]
+------------------
+int f(y,m,d)     {
+int s=d,_a=14-m;
+    s +=_a/04;
+    s +=_a*12+y; }
+------------------
+
+i could squash this all into one line, but that'd be less readable. if you want it to be as readable as factor, then just write it so. i translated it so directly that we can clearly see that s is a sum, and the two obviously similar lines are so because i sort & align their components: both begin with `s+=_a`, and even after that, we see that both are binary operations on some other numbers 4 & 12, but the second line has an additional addition with `y`.
+
+one may say that this (and perhaps all code) begs to be expressed in array notation—`+/(0.25 12*14-m),d,y`—and that's fine, and it's good practice to consider such symmetric expressions, but:
+
+. it still stores at least 3 data simultaneously, so this form doesn't efficiently generalize. `d+y++/0.25 12*14-m` is more efficient. unsatisfyingly, the notation's elegance competes with the elegance of physically evaluating the computation _literally_. i should be able to design a simple system that actually does the efficient version when given the elegant one by using an algorithm that exploits apl primitives' algebraic properties, to simplify an apl computation as one would an algebraic expression, then fold that simplification into a sequence of assembly instructions that maximize mutation and minimize memory.
+.  its one-dimensionality makes its stucture less obvious than the two-dimensional version. for such a small bit of code, this is fine, and even preferable for its brevity, but in larger codes, the 2d visual design can make complex relations of pattern apparent.
+
+arrays are a natural alternative to a few common combinators, so it's arguable whether they should be considered combinators or not (k vs factor):
+
+. `a f b c` is `b c a [ f ] curry bi` by implicit broadcasting atom `a` over array `b c`
+. `a b f c d` is `a c b d [ f ] 2bi*` by implicit pointwise association of two equal-shape arrays
+. `(f;g;h)@\:a` is `a [ f ] [ g ] [ h ] tri` by explicit broadcasting by the `\:` operator
+. `(f;g;h)@'a b c` is `a b c [ f ] [ g ] [ h ] tri*` by explicit pointwise association by the `'` operator
+. any use of `tuck`, `over`, etc would, in any apl, just be expressed using local variable bindings like in any applicative language
+
+`_a` is a generic name meaning "intermediate, non-semantic value". were i to ever need 2 such values simultaneously, then i'd create an additional one called `_b`, and so on. that is my point: to structure computations such to minimize the number of simultaneous data held in memory. in stack languages, this is seen as aiming to keep the stack short. in stack langs, data aren't named. naming them doesn't mean that we must give them semantic meaning; we can give them meaningless names, and doing so does not lose anything over them being unnamed. keep the variables few, their names short, the code short and of a regular form, and formatted to make said form visually obvious, and you can know the computation easily, devoid of any "meaning". you can know the program directly, without distracting concepts such as "what it represents/means".
+
+were we to use some only-dynamically-known number of temp vars, and compute on them symmetrically, them i'd use the stack as a data structure, and a loop count variable.
+
+== numeric data structures
+
+=== lookup tables
+
+* `I./2`, with more values around places in a function that have high curvature, can be a faster way to "compute" `f(x)` e.g. when `f` is sine when we use linear interpolation to support approximate values for any x∈ℝ. w/o lin.int. it'd just give the f(x) for the nearest x.
+  ** of course, for periodic functions, we'd store the table for only one period, then calculate for an x in the nth period by using mod.
+
+== (old) summary
 
 i imagine that many people who look at apl code think that it's very "janky" or "hacky" to use numbers for values rather than control structures, as though language is better than numbers. but this is quite the opposite; numbers are a _better alternative to_ language features! they represent the same information but more elegantly since they're computable values. it is _not_ that the languages are wanting for language features or syntaxes and _therefore resort to_ using numbers! the heavy use of arithmetic & numbers is intentional, elegant, efficient, and desirable. by using numbers well, there's little need for language features.
 
@@ -113,8 +268,21 @@ suppose that we want to represent `Maybe Positive-Real`; of course we can repres
 
 == appendix a: arithmetic patterns
 
+* `bool isDigit(char x){return 10U>x-'0';}`
+* nice piece of code from a link:https://www.youtube.com/watch?v=mYBxnojY-JA[video on malloc by dave plumber]: `int next_highest_multiple_of_16(int i){return ((i+15)<<4)>>4;}`. example inputs are 16 17 31; corresponding outputs are 16 32 32. it's similar to interval index and floor.
 * if you can't convert a simd mask to an integer directly, then you can use dot product, since dot product of an array of digits with an array of the nth powers of a radix equals the number itself e.g. `{ 2 5 9 } { 100 10 1 } vdot` is 259.
-* TODO: put the I./2 simd pattern here
+* i use simd in factor to efficiently express interval index [apls], when there are 4 intervals, where are here hardcoded into the word: `: I. ( x -- i ) 4 swap <repetition> >uint-4 uint-4{ 420 570 960 0xffffffff } v>= vcount ;`. this code directly translates to `(+/@:<:&420 570 960)` in j (omitting infinity since it's redundant here), but is naturally expressed in j simply as `420 570 960&I.`.
+* return number of minutes from n; n is small, then assume that it refers to hours; else assume that it refers to minutes: if(n<24): n*60 else: n. i.e. the map {1 -> n*60; 0 -> n}. the challenge in translating conditionals to arithmetic is to express all conditions' bodies by the same expression form, only varying their parameters, namely where one of the parameters is the case number (which, for `if`, is either 0 or 1, since `if` is just a specific variety of `switch`) *and then* find a way to combine all those cases together into a single value. i really should devise a calculus for this one day, like a gramm-shmidt for finding such solutions. anyway, in this case, we have n*60 vs n*1...and we know that 1 is one of the case numbers, so n*60*(n<24)+n*!(n<24), which is just the obvious solution but undesirable in that it contains a redundant `n<24`.... ah! `n*max(1,60*(n<24))`. i need to merge this doc with that one where i greatly pondered analog circuit gate fns such as these threshold/order-related fns min/max & </>. expressing conditionality well in analog circuits _is_ practically essential for doing it well in digital ones w/o jumps, too! in this example, not only are both min & < about thresholds & lattices, but min & max are (at least analagous to) product & coproduct! indeed, we see this in the k programming language, where the min & max fns (named `|` and `&`) are used as bitor & bitand when applied to bit vectors.
+* to check equality of only bits above bit _n_ of two numbers, first recall that `xnor(a,b)==0=>a==b`. then, rather than shifting both numbers right then testing them, you can avoid an operation by checking whether their xor is less than 2^_n_^ that you want to compare e.g. if you want to compare the bits above bit 10, then instead of `a>>10==b>>10`, prefer `a^b<1024`.
+  ** who needs a binary combinator (namely `[ -10 shift ] bi@` here) when we can use binary operations instead~? ;) also note that i used a constant 2^n^ instead of shifting left `n`. 2^n^ and shifting are both analagous to `take`/`drop` or sequence slicing [python].
+    *** whoops! i can just not shift at all! the mask can be `(2^n^-1)<<n`. this would save an instruction or two in assembly when we use `test` with `jz` since xor & and would produce a [non]-zero. anyway, i'd want a macro e.g. `bits(m,n)` that generates these masks then inserts them as immediate values in the code.
+  ** if you want to check only bits [11,16], then rather than masking both inputs, you can just as well use that same mask on the result of xor
+  ** btw, this reflects k's aptness in choosing `^` to mean set difference; xor is a (symmetric) difference operation on bit vectors! i'm thinking of bits 0 & 1 as being group numbers rather than booleans representing being in a set vs not. granted, in k it's not _set intersection_ [like sql join, but 1:1 not 1:n; to be precise, where p returns either 0 or 1, `p(A)^p(B)` is equivalent to sql `select * from A join B on A.uid=B.uid and p(A.value)=p(B.value)`, or factor: `A B [ [ p ] bi@ = ] ?{ } 2map-as`] as xor is (really, it's that each bit vector is a set of n elements [bits] where each bit tells which group the nth element belongs to; then xor tests which of two sets of corresponding elements belong to common groups), which is still _conceptually_ difference/similarity/overlap; it's the usual non-commutative meaning of "set difference". i really love using numbers to simultaneously represent data structures, and to demonstrate the algebraic similarity of numbers and algebraic structures!
+* given a day of week on [0,6], `#define weekday(d)d%6` & `#define weekend(d)!d%6`. i could define `weekend` in terms of `weekday` but it'd be longer. generally, this pattern tests whether a value is is on an interval's boundary `[a,b]`: subtract `a`.
+  ** simply remove the `!` to return a value that's equivalent to `dw==6?0:dw`.
+* `p?a:b` is expressable as `p*(a-b)+b` where `(a-b)` ought to be a numeric literal in the produced machine code. any decent compiler should reduce arithmetic expressions of statically-known values to immediate values.
+* mod & AND both take the least n bits e.g. `0x000fda%0xfff`, assuming leading zeroes. `max` does, too. btw, remember that `max(1,x)` equals `(0<)`.
+  ** this observation...well, came to be in a dream, but i'm noting it here because i want to understand modulo better.
 
 === ℤ/2 (boolean) vs ℤ
 
@@ -124,16 +292,67 @@ suppose that we want to represent `Maybe Positive-Real`; of course we can repres
 * in multiset: count
 * in set: n/a
 * in indexed set (e.g. sequence, array, sql relation): indices
+* booleans are really counts. for one item, we may have an `active?` boolean in lisp, having a value of `t` or `f`. in c which doesn't support symbol characters in identifiers, we'd call it `active`, and its value would be 0 or 1. now, if its value were greater than 1, then it'd be `num_active`. this semantic holds even for values 0 or 1; thus booleans are redundant; just use numbers. because all values are numbers/booleans, the prefix `num_` is redundant.
 
 suppose that we want to store a set of indices, and we want to get an arbitrary element out, separating it from the rest of the set i.e. we uncons/pop the element. in my case, i need 5250 elements. to express this as integers, i need 5250 u16's: 10500 bytes. however, if i instead store it as a bit vector, then it's only 657 bytes. this encoding affords its efficiency by exploiting the order of bits. a collection of integers stores either each element without regard to order (i.e. a set) or with regard to order (a sequence), but this latter case is redundant because the sequence's order is already present in the elements' natural order. however, instead of just popping an element, we must find the index of the first or last set bit, which is a linear search over 657 elements. perhaps there's potential here, but maybe this use case is rare.
 
 === predicates & sets
 
 * minus (namely set difference): "and not"
+* each natural number represents a permutation of n elements corresponding to the number's bits.
 
 if you're iterating through monotonic values, then instead of testing equality, you can test greater or less than. for example, if you're streaming timestamps of live events, and you want to perform an action each time that the new timestamp is of a different day than the prior/current, then start with an initial value of infinity (or the largest integral value of a given size), then do `var now = infinity; loop(streamer, fn(newTime) {if (day(new) > day(now)) action; now := new});` similarly, it's cool that floating-point NaN's are a "never equal" object. sadly, however, there is no standard "always equal" object. also even that is floats-only.
 
 == appendix b: arithmetic schemes
 
 * ascii/unicode codepoints for digits are the interval [0x30,0x39]
-* for /[A-Za-z]/, the 5th (starting at 0) msb is the case: set for minuscule, unset for majiscule. thus for these characters `: >lower ( A -- a ) 0x20 bitor ;` 
+* for /[A-Za-z]/, the 5th (starting at 0) bit is the case: set for minuscule, unset for majiscule. thus for these characters `: >lower ( A -- a ) 0x20 bitor ;` 
+
+== appendix c: static array schemes
+
+the following is a sketch & stub from some overkill code that i designed but opted to not use b/c it's overkill:
+
+! SYMBOL: HI CONSTANT: a { 3 4 5 10 20 50 100 0 0 0 0 0 }
+! the holiday array is an example of using static arrays generally: it's an ordered sequence, but, though it'll usually act like a queue, it doesn't always: we skip some elements. being static, it doesn't waste time growing, shrinking, balancing, nor de/allocating memory. it's kind of a circular buffer, too, except that "there's no need for it to be so": whenever i reach the last element, i could re-initialize `HI` ("holiday index") to 0, and populate the buffer from there, and then there'd be nothing circular about it. however, that's just an extra operation, so why perform it?
+! find first holiday from today, and if it's today, then wait. when a holiday passes, it's replaced by 0. when a[HI]=0, refill the buffer.
+! this design is overkill: it accounts for the practically impossible case of
+0 HI set-global put-holidays ! init
+HI get-global now [ d '[ dup a nth d _ < [ 0 over a set-nth 1 + a length mod t ] [ f ] if ] loop dup HI set-global ] keep ! int h; while((h=d(a[HI]))<today){a[HI]=0;HI=(HI+1)%lenA;}
+
+== appendix d: bitwise identities
+
+* x&x=x
+* x|x=x
+* x^x=0
+* c's unary "not" operator, `!`, is accomplished by gcc as `test; sete`. `sete` (aliased to `setz`, i presume) sets a register to `ZF`, which, generally, being set by either `test` or `cmp`, represents whether an element equaled zero, or whether two elements equaled each other. `x==0` produces the same exact opcodes. put simply, `ZF` is so common in asm. indeed, all of the comparison operators are expressed by `cmp` setting `ZF` & `SF`.
+* rot is like mod: both are an operation that wraps around
+
+== appendix e: interval schemes
+
+* interval membership: i in [a,b] is computable as `i-a<=b-a` where `b` is unsigned. clearly, this is non-algebraic. indeed, it exploits underflow. let's start with the easy case: of course, when `i-a` is non-negative, `i-a<=b-a` is equivalent to `i<b`, and `i-a` being non-negative implies that `i>=a`. when `i<a`, `i-a` underflows into a value with leading bits set—a value not smaller than b.
+  ** regardless of sign, `i-a` measures `i`'s distance `a`
+  ** `i-a` returns the same bits for both signed & unsigned subtraction. the only difference is whether the bits are interpreted as signed or not.
+  ** thanks to arthur whitney for providing this trick
+  ** example: `#define isdigit(x) (x)-'0'<=9u`
+  ** by nature of c type promotion, any value being unsigned causes the whole expression to be.
+
+== appendix f: primitives as algorithms
+
+to show their structure. we should all ponder their structure, and hopefully at least one us will have some great insight.
+
+[source,c]
+--------------------------------------------------------------------------------------------------------------------------------------
+int int div(int a, int b){int sum=0,cnt=0,rem;while(sum<a){sum+=b;cnt++;}rem=a-sum;return (cnt,rem);} // not real c b/c multi ret vals
+int mul(int a, int b){int sum=0,cnt=0;    while(cnt<a){sum+=b;cnt++;}          return sum;      }
+--------------------------------------------------------------------------------------------------------------------------------------
+
+== (x86) assembly
+
+* b/c `test` & `cmp` set flags for the result of `and` & `sub` respectively, there's no need to actually put in values such as 1 or 0; we just test then call the desired jump instruction. thus whereas it may be common to, in other languages, return a 0 or 1, in asm we just return the number and its equality with zero is tacit. returning the raw number is thus the best practice. we may always normalize to 0 or 1 for arithmetic identity purposes (e.g. to make code branchless) after evaluating the expression that returns the number.
+  ** the zero flag, `ZF`, represents equality with zero for `test`, and equality of two numbers for `cmp`.
+  ** if we must so normalize, then `(a^b&k)<1024` or `(a^b&k)>>10` (where `k` is an all-1's mask to discard upper bits) are almost as short as `!(a^b&K)` where `K=k<<10`.
+  ** it's typically better to normalize since we use that code style to avoid jumps anyway!
+* `js` jumps if sign flag (`SF`) is 1 i.e. if the test is negative.
+* idk why `test` takes 2 args. i'd expect only one.
+* the parity flag (`PF`) tells whether the number of set bits equals the evenness of the number of set bits [of the least signifigant byte, in x86] of the result of the last operation.
+  ** `jp` jumps if `PF`

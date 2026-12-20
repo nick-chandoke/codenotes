@@ -14,12 +14,14 @@ norm: | # *. I.^:_1
 div: %
 iso: #. (namely #.^:_1) #:
   index transform: |.[!.f] |: $
-discrete math: +. *. (gcd,lcm; also used for +*/2) | p: q: A. C.
-real math: ^ ^. %. p. o.
+ℤ: +. *. (gcd,lcm; also used for +*/2) | p: q: A. C.
+ℝ: ^ ^. %. p. o.
 ℂ: +/1 (real & imag) *./1 (len & angle) r. (angle) j.
 indices/intervals & order: <. >. (floor,ceil) * (sgn, ℝ only) I./2 ;.12 /: i.:/3 E.
 short-circuiting & deferral: i. ^: F. ` `: @. ".
 -----------------------------------------------------------------------------------
+
+* append is like shift then union. i say "union" to mean any invertable coproduct.
 
 it would be nice if +++#+++ & `{:` had similar symbols, since they both concern extent/norm. then again, it'd be nice to have elegant enough code that we don't need `{:`, that we'd just use `(<:@#{])`, but b/c of 0-indexing, there's that ugly asymmetry of needing `<:`.
 
@@ -30,8 +32,6 @@ NOTE: `i.` is `{.@I.@=` but stops early. `e.` is the set-theoretic version.
 NOTE: `I.@E.` is `i.` but matches substrs instead of elts.
 
 TIP: `m&i.` internally generates indexing schemes (e.g. hashes, trees) for `m`. so bind (curry) to `i.` then use repeatedly for fast lookup through a search space! study link:https://code.jsoftware.com/wiki/Vocabulary/SpecialCombinations[special combinations] carefully; they are how to get tuned efficiency like a c or assembly coder would want! this design is arguable. using covert special syntaxes is bad b/c they're covert; but explicit tends to sacrifice brevity. having the internals use e.g. hash maps or trees, whereas the lang model is of arrays, is also questionable. perhaps, simply, the model should be described not quite as "arrays" but rather multidimensionally-indexed sets. any non-array lang programmer would assume that j arrays are basically arrays like in other languages (e.g. c). one wouldn't mistake so for sql b/c sql is declarative, so obviously it handles all the query planning efficiently (though ofc uses hints from the user). at least syntax highlighting should be used to highlight special combinations so that the viewer actually knows what's happening, rather than just what's _virtually_ or _effectively_ happening. it's important, when learning j, to never associate an algorithm with any primitive; `I./2` is not necessarily binary search, nor is `i./2` necessarily linear search! j is not declarative, but neither is it literal! also some behavior is a bit hidden by being available only as inverses e.g. `I.^:_1`.
-
-_progressive index of_ is an example of a computation easily expressed in c that can't be expressed so efficiently in j, even with all of j's use of avx & special combinations.
 
 NOTE: just as factor's stack checker enforces symmetry of branches, so should you code s.t. you don't need to branch; rather than selecting from multiple operations, express them as values passed to a least greater super-operation, usually leveraging identities and nullity e.g. conditionally printing a value can be expressed as printing a value or the empty string. this might not be a good example, since it's io, but w/e.
 

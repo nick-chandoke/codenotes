@@ -1,5 +1,7 @@
 == `if` considered harmful
 
+TODO: discuss using flat types instead of `Maybe`. Maybe is just implicit tests x=0?x:f(x). to seq many Maybe ops without jumps, just make each op \x -> fx symmetric i.e. fx=0<=>x=0. granted, there's no short-circuiting here like there would be with haskell's non-strict pattern matching, or conditional jumps, but we get jumpless code, which, for simple computations, can be faster than jumps. however, if there are many expensive ops in a Maybe chain, and usually the earliest will return Nothing, then jumps would execute faster.
+
 use `case`/`switch` instead. in a nutshell, `switch` is declarative and `if`/`cond` is procedural.
 
 it's actually already being done: haskell's `if` is syntactic sugar for `case` on `True` & `False` constructors of the Bool sum type. `switch` syntax should be terse; for example, `x:: 1: a; b;; 2: c;` for what in c would be `switch(x){case 1: a; b; break; case 2: c;}`. this is no longer than an `if` statement. in a tacit, concatenative language, it could be just `1:[ a b ] 0:[ c ] sw` vs `[ a b ] [ c ] if`. the syntax could simply be that, like c enumeration syntax, if case numbers are omitted then natural numbers are assumed, starting from the last-declared case number (so the false branch would precede the true one). rather than store multiple booleans as vars by name or in the stack, mask them together then run a `switch` statement. this is flat and makes tracking all booleans explicit and thus easy. for example:
@@ -153,6 +155,133 @@ dup [ dup file-exists? [ directory? f "is not a directory" ? ] [ drop "does not 
 
 still, this code is cleaner & shorter than the functional variant!
 
+see <plot-nested-ifs.factor> vs <plot-case.factor>. TODO (for me): prune irrelevant code, then put these side-by-side here for obvious comparison. 
+
+.another example
+
+(please don't) try reading this code:
+
+[source,factor]
+---------------------------------------------------------------------------------------------------------------------------------
+: wait-until-next-open ( -- t )
+  now ymd ymd>jdn 1 +
+  [ [ dup [ jdn>ymd [ 2000 - ] 2dip ymd>t ] keep 2451546 - 7 mod 6 mod 0 = ! weekend. retain ymd/t for d= later in holiday branch
+      [ drop 1 + t ]
+      [ [ HI get-global dup HOLIDAY_TS nth tuck ] dip d=
+        ! .s: jdn h hi
+        [ 0 over HOLIDAY_TS set-nth 1 + HI set-global
+          1023 bitand dup 0 =
+          [ drop 1 + t ] ! full holiday. same branch as weekend.
+          [ open 2array f ] if
+        ] [ 0 = [ put-holidays ] when 1 + t/f ] if ] if ] loop
+  ] keep - _open 240 + 60000000000 * sleep ;
+---------------------------------------------------------------------------------------------------------------------------------
+
+it's actually unfinished, somewhat incorrect code. i was going to finish it, then refactor it into a version that uses `case`, but i found myself starting on the `case` version, and, after discovering how difficult even _that_ was, i've resolved to not even touch the above code again. now, i wrote this after i already started this document, so why didn't i start with `case` this time? i simply forgot. i allowed myself to start with one `if`, and at that point, i was lost; now i'd build upon that code, leading to a complex nesting of conditions. had i recognized `if` as asymmetry, then upon doing so, changed it to `case`, then i'd added cases to that form, which would remain flat and readable. 
+
+had i written the code on paper—as i yesterday decided to henceforth always do—then it wouldn't be such a mess. incremental editing to accumulate a program isn't as good as having a bunch of certain pieces written on paper, then playing around with connecting them in the most elegant ways by drawing arrows between them. indeed, doing so looked as follows:
+
+--------------------------------------------------------------------
+rules:
+H=HS[HI%#HS]
+o=0
+while(1){
+H==0: put-holidays // 1st instruction; ensures init. not of switch
+d==H:
+  if H&1023: o=open(H);
+  else: d++;
+  HS[HI++]=0;
+d%7%6: d++;
+else break;
+}
+             << 2      << 1
+thus switch((H==d) | (H&1023) | d%7%6){
+  case 110, 111: o=open(H);
+  case 100,101: d++;
+  case xx0: d++; // x's mean "any value"
+  default: break loop; //adding "loop" because "break" would refer to `switch`, not `while`
+}
+
+simplify: holidays are never on weekends. d==H <=> d%7%6!=0, so i can OR them:
+switch( (H==d)|!(d%7%6) | (H&1023)<<1 ){ //idk why i swapped the conditionals' positions. sorry.
+  case 11: o=open(H); break;
+  case 01: d++; break;
+  case 00: break loop;
+}
+--------------------------------------------------------------------
+
+NOTE: this is an imperfect sketch. i correct the code below, before this example is finished.
+
+steps:
+
+. i wrote (enumerated without regard to order) the rules in `while`'s body
+  .. the "not of switch" comment was added after i put the rest of the following rules
+. i surrounded the rules in `while` only after writing the rules
+. i added the initializations for `H` & `o`
+
+this all cleans-up to the following actual code which differs from the sketch a bit as i thought it through to correct completion:
+
+[source,c]
+--------------------------------------------------------------------------------------------
+int waituntilnextopen(){
+int d0=1+ymdjdn(ymd(now())),d=d0,h;
+if(!h)putholidays();
+L:while(1){h=HOLIDAY_TS[HI];
+char o,_y,_m,_d;jdnymd(d,&_y,&_m,&_d);
+switch( (0<h&1023)<<2 | (h==d)<<1 | (ymdt(_y-2000,_m,_d)-2451546)%7%6==0 ){
+case 0: case 4:                                           break L; // weekday wort H's hours
+case 1: case 5:                                d++;       break  ; // weekend wort H's hours
+case 6: HOLIDAY_TS[HI++]=0; HI%=HOLIDAYS_SIZE; o=open(h); break L; // today's a half-holiday
+case 2: HOLIDAY_TS[HI++]=0; HI%=HOLIDAYS_SIZE; d++;       break  ; // today's a full holiday
+}} // cases 3 & 7 impossible b/c holidays aren't on weekends
+sleep((1440-m(now())+(d-d0-1)*1440+o)*60);} // TODO?: handle non-zero retval
+--------------------------------------------------------------------------------------------
+
+TIP: "wort" is shorthand for "without regard to"
+
+which isn't terser nor visually nicer than the "nested `if`'s" factor code that i started with, but following its control flow is much easier! no conditions depend on prior ones nor nesting, here! each is considerable individually!
+
+but it uses such c-specifics—fall-through cases and elegantly expressed bitwise operations—that i must use c. one nice, sometimes major (such as in this case), important benefit of this style is that it forces me to consider every combination of conditions. this is one of those situations where there's some overlap in the branches, but the overlaps aren't neat; thus rather than try to make the branches overlap in code, it's best to keep the branches separate, distinct, but format the code to show their overlap/(dis)similarity—in this case, the simultaneous 1. similarity of `d++` for full holidays & weekends and 2. contrast of full vs half-holidays: we stop the loop on half-holidays because the market is open on them despite them being "holidays" so we treat them as we do non-holiday weekdays by using `break L`.
+
+so yes, i've demonstrated how `case` bests `cond`. still, the decent way to solve this problem is simply `for(S=map(HOLIDAY_TS,d(x));x=today;!(isweekend(x)|in(x,S));x++);` where `in` uses binary search or hash set to test membership. `map` is a macro. `d` is a unary fn that extracts the date from its input by using a mask. i hadn't allowed myself to see such an obvious, plain & simple solution, because i thought that my ability to just test the next element too strongly suggested to not do a membership test on each loop iteration. however, the small cost of increased cpu cycles is worth the code's simplicity.
+
+WAIT, I FORGOT TO CHECK FOR HALF-HOLIDAYS! TODO: put finished, tested c code here
+
+a good language will simply have only `case`, not `if`. of course, the syntax should be no more verbose than `if`'s. indeed, i can give an even more ideal synatx than the c-like one above. the compiler may infer `if(p)a else b` to be a statement or expression, like how this form is so polymorphic in python. then, needing only one conditional form, we may as well use the ternary operator syntax: `p?a:b`. now i generalize this to multiple cases without need for concern about associativity or nesting:
+
+----
+p?
+a:x;;
+b:y;z;; // multiple statements in this branch
+c:w;;
+:d;;    // default case. marked by a missing case value before the colon.
+----
+
+indeed, in c, we can already express
+
+--------
+if(p) {
+  a...
+} else {
+  b...
+}
+--------
+
+as
+ 
+--------
+switch(p) {
+  case 0: b...; break;
+  default: a...;
+}
+--------
+
+and the only reason that nobody would want to do so is because the words "switch", "case", and "break" are so long. `case` is redundant since it's the only accepted clause inside `switch`, except for `default`, but that's just a `case` without an argument, so we can unambiguously refer to it by simply omitting the case value. define a macro `;;` to expand to `; break;`.
+
+in fact, we can even trivially generalize this to support `while`: putting `??` instead of `?` now means that the loop continues either: 1. forever, so a `break` or `return` is usually needed; or 2. until no case (or `default`) matches. idk which of the two is a better design. could also overload this syntax to make `p` be the loop variable if `[a,b)` or `[a,b,c]` follows the `?` to mean a `for` loop from `[a,b)` (or `[a,b]` for inclusive) with optional step `c`. then again, prolog's form of "operate on next element as needed until there's no next element" is probably perfection. love that implicit control flow and null propagation.
+
 ''''
 
 TODO: merge this into "fns (and so also lambdas) considered harmful" and "higher-order fns suck". lambdas are just a delayed execution primitive. if & case are also such examples. should the user be able to define their own places of delayed execution? why not have a well-designed, particular delayed execution primitive built into the language, without the user being able to define their own (so like a better version of `case`)? again, consider apls, which use e.g. group or sort without higher-order fns. also, compare macros to higher-order fns. macros are really the exact same thing but which execute at parse time, right? this really begs the question of why anyone would ever want to use a macro instead of a higher-order fn. even in k i defined `case` as a higher-order fn. k has no macros.
+
+NOTE: an advantage of `case` over an array of fns is its `default`, which fnarr has no analog of.

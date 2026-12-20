@@ -40,6 +40,7 @@ data types of choice:
 * (avl) (generally binary search) trees. they're mutable, ordered, assocs, supporting O(1) min & max, fast range selection, and O(nlog(n)) element selection.
   ** linked assocs wrap an assoc and support retrieval of items in insertion order via `>alist`.
 * hash maps. use when your keys' order isn't concerned. they've O(1) amoratized lookup—quite a bit better than trees.
+  ** what the hell kind of a bungle for a language with builtin hashmaps to not support builtin `sort`, `min`, `max`, etc folds that accept a hashmap, treating it as a sequence [of its values], returning a sub-map! k sorts by key. i see how that could be useful. really, though, either is good, and there's no reason to limit to 2 columns; we may as well support the general sql model.
 * shaped arrays? i suppose they should be used for (multi)linear algebra, but if such computations are many or large, then they should be done through a more efficient mechanism such as a gpu-compatible library anyway, likely accessed in factor via c ffi.
   ** the `tensors` vocab is like shaped arrays but their only multidimensional operations are multiplication & transposition; elemntwise elementary & modular arithmetic, and of course reshaping, are also supported. why to use them: well, they use simd.... the `tensors.demos.private` vocab defines `gradient-descent`, `compute-cost`, and `normalize`, so i suppose that tensors are especially suited or intended for neural network training; contrast with shaped arrays which are like j/apl arrays.
 * the following are special purpose or _especially_ efficient—like "embedded systems" efficient. this being said, idk if factor itself (vm+core+basis) is efficient enough to be used in embedded systems anyway.
@@ -651,6 +652,45 @@ the following are basic primitives and convenient variants:
 !    { f "s"      }
 !    { t "ES"     } }
 ----
+
+j's key dyad (cf bqn's group) returns an alist in key order:
+
+[source,j]
+----------------------------------
+   3 0 2 4 2 2 3 0 ;/.. 'chandoke'
+┌─┬───┐
+│3│ck │
+├─┼───┤
+│0│he │
+├─┼───┤
+│2│ado│
+├─┼───┤
+│4│n  │
+└─┴───┘
+----------------------------------
+
+expressing the same thing in factor using `collect-by` requires a definition that makes very obvious that key dyad can be expressed in terms of grading `y` by `x`:
+
+[source,factor]
+-------------------------------------------------------------------------------------------------
+"chandoke" { 3 0 2 4 2 2 3 0 } dupd H{ } zip-as [ at ] curry collect-by [ >string ] assoc-map ...
+-------------------------------------------------------------------------------------------------
+
+outputs `H{ { 0 "he" } { 2 "ado" } { 3 "ck" } { 4 "n" } }`. see how we must associate `x` & `y` into an assoc, which is effectively an alist, which we may optionally sort by key. also, `collect-by` uses a hash table and so doesn't preserve order. the easy way to think about it:
+
+. we need the result to be an assoc from group number (`x`) to vectors; call this map `r`
+. we must determine the group number for a given `y`. these are pointwise-associated with `x`—an efficient, given map from `y` to `x`; so we'll use `2map`.
+. given the semantic structure of `r`, we must use `r at` on `x`. since i'm writing this is factor, ``2map``'s quotation's argument order will be `y x`
+
+[source,factor]
+--------------------------------------------------
+"chandoke" { 3 0 2 4 2 2 3 0 } ! y x
+dup [ V{ } clone ] H{ } map>assoc ! make r: x -> v
+[ [ at push ] curry 2each ] keep
+[ >string ] assoc-map ... ! pretty print
+--------------------------------------------------
+
+outputs `H{ { 0 "he" } { 2 "ado" } { 3 "ck" } { 4 "n" } }`. ...this ends-up just being a longer, naïve definition of `collect-by!`. i wrote this both to demonstrate how simple the algorithm is, but also to preserve `x`'s original order like in j. however, i failed because, when generating `r`, `H{ } map>assoc` pushes into a hash table, which doesn't retain push order; but if i instead use `{ } map>assoc`, then order is retained, but keys are duplicated; `[ V{ } clone ] H{ } map>assoc` turns-out to be equivalent to `[ V{ } clone 2array ] map`.
 
 NOTE: ``grouping.extra``'s `group-map` and `clump-map` apply a quotation to the group or clump *not as a sequence, but as though those values were pushed directly to the stack*:
 
