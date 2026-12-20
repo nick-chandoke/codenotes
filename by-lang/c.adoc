@@ -1,0 +1,1063 @@
+= making computers do anything, by coding (in c), hacking, & using certain programs
+:toc:
+
+c is a language of particular note:
+
+. it's an old, popular, low-level language, and was the implementation language of free unix-like oses, so finding free, efficient libraries is easy by searching the internet or just your package repository.
+. it's the *base* for the unix-like (read: _non-windows_) family of systems, including bsds, linux, solaris[1]. by _base_ i mean that it is very well supported by the operating system itself. more on that later.
+. it can be a very simple, easy-to-work-with language.
+  .. one way of being simple & low-level is that c pretty much uses only numbers, not types nor special grammars/models.
+
+[1] not so much mac os, anymore; they've diverged quite a bit, having their own ide, compiler, silicon, sysadmin utils, os api, and programming language (swift).
+
+again, being old & popular, there are many people who can "teach you to program in c." i can't stand to program c the way that almost everyone does! their programs are so freaking long & bloated! i code the same thing in 1/10 of the code. that's not an exaggeration; i calculated it. also, my code is much simpler. so, this document will teach you how i personally, ideally code, and how i do only little work to transcode that into c. c is not my ideal language, but it's close! i'll dispense with all the time-wasting bullshit and needless metaphors that you'll just have to unlearn later when you become an actual hacker. computers aren't difficult, and neither is coding. no metaphors are needed. i dare say that all of what makes coding seem difficult to do or learn is because you're wasting thought on needless things. any decent teacher will be wholistic; i'll teach you:
+
+* what a computer is and how common computers they work
+* the c language as i use it—pretty much just numbers stored somewhere, arithmetic with them, and conditionally repeating (with variance) or ommitting parts of your code
+* how to efficiently find, sort-through, and read documentation (primarily, on a linux system)
+* debugging, profiling, testing
+* hacking: using all available to achieve whatever you want with minimal effort or time use. this includes using a text editor instead of writing a program, or using another programming language or tool to generate values that you can insert into your c code, instead of writing code to generate those values yourself. programming itself can be a fun study, but usually we program to well achieve a function that we otherwise couldn't. i'll show you that all computers & programs are just calculators, which means that many programs that already exist can be used as calculators so that you don't have to code that calculation yourself. hacking is much to use a thing for a purpose that you want regardless of the purpose for which it was created. an important part of this document is teaching you to see _everything_ in terms of one universal model, both enabling you to relate all manner of things, and to simplify reasoning.
+* _coding_: that code is _encoded information_ that must be decoded to be understood. i'll discuss the nature of it, and its central relation to numbers. i'll also discuss how to use simple systems to exhibit a variety of behaviors/properties, e.g. c using `#ifdef` instead of a proper module system, and picolisp's extensive use of naming conventions instead of proper namespaces. i'll discuss the principle that it's better to install a stop sign (a clear suggestion) than railing (a physical limitation).
+
+i'll also give many "recepies" for common things that you might want, such as printing currency values, working with files & directories, for you to use freely yourself, and to demonstrate how i code, and to mention libraries for you to explore; e.g. i import `<locale.h>` in one of my examples, which hints to you to search for for the _locale_ library to see what all functions that library offers. this is a good time to say that this book expects that you know nothing about programming or using a unix-like os, so i don't expect you to know what all these terms mean. i'll teach them later. for those who do know some about programming, don't bother trying to figure-out which parts to skip to save time; like my code, my language is terse. this is a small book. your potential time save isn't worth the effort.
+
+maybe i'm not an expert, but who's to say? what i know is that i quickly find or write whatever functionality that i ever need, i write efficient code, it's easy to reason about, read, and refactor, and it's terse. sounds great, right? i think so. *however, i am not a professional programmer, and i do not expect any hiring manager to hire you if you code like i do. i code _very_ against the standard style that's considered safe, readable, & organized!* this is just one of some reasons that i don't want to be a professional programmer.
+
+being simple, i use only a text editor ("kakoune"), a terminal emulator ("alacritty"), a compiler ("tcc" or "gcc"), a debugger ("gdb"). a dual-core 2GHz cpu with 2GB RAM is enough for even large computations.
+
+much of how to code well is to not do unnecessary things. for example, i was writing a stock trading program, and i had to deal with holidays. now, i could determine the holiday to print, as the api provides that information, but i don't care, and i'm the only person using the program. i care only whether the market is closed or not. so, the way to determine the string to print based on the holiday is to really ignore the holiday, instead printing only "HOLIDAY". in fact, i might have an easier time by using a single character rather than an array of them: "X" for "closed", "O" for "open", and "H" for "holiday". it suffices without sacrificing anything desirable, saves visual space, and is simple. some other people might use time deciding what color or which unicode glyphs to use to represent, but i have better things to do. i love art, and gorgeous tui's are art, but this stock project is not for art. in fact, most code is for projects whose primary purpose is function rather than appearance; yet many, such as smartphone ui's, sacrifice function for unwelcome "art", such as animations for opening, closing, switching apps, or just navigating within one app's menus. i don't care to see the animation. it's just a waste of my time, throwing off my timing, since i often repeat the same actions i.e. tapping patterns, and i want to do them as quickly as possible. in fact, i wish that i could just script them or put certain actions in a drop-down screen rather than needing to navigate deep into an app for them.
+
+learn c at <https://www.gnu.org/software/c-intro-and-ref/manual/html_node/index.html>
+
+lessons from yt:443UneGrFoM & yt:sfrnU3-EpPI (www.quelsolaar.com): // i totally love this guy's mind about coding!
+
+* c89 is good, c99 is broken, but fixed in c11? how so?
+* naming identifiers:
+  ** if using a verb, e.g. "create", then ensure that it's one with an obvious, unambiguous complement, e.g. "destroy".
+  ** `object_create`, not `create_object`. `module_object_verb` is top-down, ltr.
+* making apis:
+  ** have one public header for using programs to include. define all functionality in `.c` files. the only reason to have multiple header files is if you, somehow, are creating such a library that you want the client program to use only one of the headers, as including multiple of them would put ambiguous symbols in the namespace.
+    *** well, if the project is large (which should be rare), then you might have some header files so that a common module can be included by other modules. in this case, put `internal` or `private` or whatever in the header's name.
+  ** create the interaction points first (as will be in the header file), then implement functionality. the header is the interface, which you want to be simple and unchanging for the clients as your api iterates through many versions.
+* void pointer typedefs make private structs opaque to library/api users.
+* beware that multiline macros might make compiler error line numbers off
+* use `__FILE__` & `__LINE__` macros for great debugging!
+* it's always better to use `sizeof(var)` instead of `sizeof(type)` when applicable
+* `for(void *end=&p[offset];p!=end;p++)f(*p)` is generally faster than `for(int i=0;i<offset;i++)f(p[i]);` because the bracket operator does multiplication: `p+(sizeof*p)*i`. working example: `const char*ss[]={"stuff","halamonde","psps"}; int main(){const char**p=ss;while(p!=ss+3)puts(*p++);return 0;}`. note that this one adds an offset rather than using the index operator to get the address of the ``offset``th element. i'd think this just as safe, but maybe there are edge cases.
+* putting a pseudo-element "ENUMNAME_COUNT" as the last in an enum makes getting the number of elements in the enum easy, assuming that the enum starts at 0.
+* memory is allocated in _blocks_, commonly 4KiB each. each block has permissions properties.
+* math is less expensive than memory, so ask whether the computation takes more cycles than fetching memory. fetching memory from caches may be up to 15 cycles, and up to 50 from main memory. most arithmetic instructions are one cycle. if you're storing an array of data, it's almost always better to re-calculate than to manually cache.
+* choose e.g. 0xcd or 0xbeef as a default value so that you can find uninitialized values. see sfrnU3:15:50 for example.
+
+WARNING: arrays on the stack vs the heap. consider `int a[10],i;for(i=0;i<11;i++)a[i]=0;` will be an infinite loop if the compiler puts `i` immediately after `a[10]`! when `i=11`, the body assigns it to 0. this is one reason why it's better to declare arrays top-level (TODO: what's the proper name for top-level, again?).
+
+see 52:00 about alloc debug macros. see 1:14:00 about polymorphism. one variety of exploiting arithmetic is exploiting memory alignment, parsing, data & information overlap. an offset of 0 has similar properties to the value 0! also, study the realloc code at 1:41:00. also, 1:45:24.
+
+also, check-out gamepipeline.org
+
+''''
+
+TODO: merge this with `./c/c.adoc`
+
+this document shall consider only c as i use it: namely in combined arithmetic computing & atw c styles. i prefer assembly w/macros. it also concerns the toolchain since c is practically useless without some build system, and, of course, the linker; and all these must regard the development and runtime environments e.g. their paths.
+
+i wish for a version of c that is much more restricted and thus compiles to safer, more regular, simpler, more efficient instructions. one example is pointer restrictions so that we get fortran arrays. all program descriptions entail a/symmetry, and that should be part of the language. sql, apl, & prolog express this tacitly by all data being arrays/sets. c ought to be so. however, the main thing that would improve any non-array language is the ability to commutatively combine traversals, and have traversals &al indexing functions be an express part of the language.
+
+syntax & technique in a nutshell (to glance or reference style):
+
+[source,c]
+----------------
+#include<thing>
+#define MY_CONST 10
+#define MY_MACRO(x,f,g) g(f(x),x)
+const char*urls[]={"hello","friend"};
+----------------
+
+brackets mean "alloc mem". `char*urls` alone means that `*urls` is a char; thus, adding brackets, `char*urls[]`, means "an array [of fixed length] each of whose elements is a pointer that dereferencs to a `char`."
+
+* an _lvalue_ is anywhere in memory: a register, the stack, heap, or `.data` section. excepting read-only lvalues, they may be set by `=` or other assignment operators.
+* term _code alignment_: that which makes refactoring easier.
+
+why c:
+
+* manual memory management. this isn't only complex systems for systems that demand special efficiency like video games. it can be for such trivial sensibilities as using one memory block for multiple parses of json, parsing then processing one json object at a time. of course this is what anyone would want to be done, and it's trivial to code. it's really silly to _think_ that automatic memory management languages may allocate (and maybe reallocate, growing as nedeed, since it doesn't know the size in advance) then free some blocks for each of one thousand json objects parsed from http responses—that's allocations for each response _and_ the json object that it's parsed into! ridiculous! and it's done simply because there's no way for the programmer to tell it the max response size, and that each request is handled one at a time / the duration of the memory's use and when such memroy will be needed next. all these are easy to specify, all known to the programmer; if only we can actually _put_ the simple code! c allows it. one of the things that i love most about using lower-level languages is that we get to fully appreciate how little computation & memory are needed to achieve a program; it feels magical to achieve so much, with such speed, by so little!
+
+how asm is better:
+
+* like numbers, all variables exist implicitly; i never can (or need to) declare a variable; instead, i simply refer to a register by name
+  ** likewise i never need to specify types; sizes are implicit in the register name
+* we can use the stack for very many operations! there are many times when we want to use it in a factor-like way, and using the stack with registers enables extremely nice programs. asm is the only language that makes working with multiple variables and the stack altogether so nice.
+* many registers have special purposes e.g. eax contains retvals, ecx is for a loop counter and even works with rdi & rsi, 
+* explicit use of stack vs registers vs heap
+* can use cisc instructions when available e.g. `shr` on x86
+* *all* type conversion—by promotion, casting, or even immediate values—is explicitly given by the instruction & register names
+* simple, little syntax
+* metaprogramming isn't just macros: it's self-modifying code, too!
+* trying to make c fast is unreasonable; whichever compiler you use will do whatever it wants, and trying to hint to it to do anything just makes c verbose & inelegantly littered with such compiler-specific pragmas (e.g. `__builtin_expect_with_probability`). an assembler doesn't really "reinterpret" the your code, and you can plainly, literally code instead of needing to use specific c mechanisms (e.g. always use ternary operator instead of `if` for branchless, possibly with some inline pragmas and `-O2`; or wondering if the elvis operator produces any better asm than ternary) to ensure that the actual operations that you _intend_ are the actually-produced assembly.
+  ** another perfect example: "`__builtin_unpredictable` does not guarantee that llvm generates branchless code"
+
+in a nuthsell, my favorite things about c as i use it:
+
+* no need to track scope nor stack. there are no types, few vars, mostly arrays, mostly global. temp vars can be manually scoped via braces.
+  ** my most disliked thing before learning how to code well [in applicative languages] was tracking scope and program state per satement/operation
+* simple: x=y, x[i]=y, `for`/`while` (symmetry/looping), `case` & `switch` & `if` & labels & `goto` (asymmetry/branching/conditionality), f(x,y,...), ternary operator, arithmetic.
+  ** somewhat lends itself toward clumsy or repetitive syntaxes, so, like many math expressions such as (-1)^_n_^, the reader must learn to see the code's structure somewhat hidden in certain syntax patterns, such as `+/` (j or k), being part of a loop that contains `+=`. then again, `+=` in a loop clearly means "accumulate". the extent of such things is arguable, as is the difference between c's syntax vs an ideal's.
+* perfect arithmetic support!
+* decently terse, though it could be more like apl
+* not the toolchain, but once a few basics are understood, it's fine
+* pointers enable terser mutation patterns which beat binding multiple return values then assigning a local var to one of them.
+* macros, which are simpler than lisp (which is good; in lisp, macros are used superfluously) but they lack a fundamental feature: symmetry/distribution: pattern applied to multiple elements e.g. a macro that transforms `x,y,z` into `a(x),b(y),c(z)`. such need exists only because of some of c's syntax, namely `case` & `switch`.
+* i'm not a fan of c types; i prefer fixed-size types e.g. `uint64_t`, which should just be called `u64` and be builtin not even as its own symbol, but rather, a syntax that matches `/[usf][0-9]+/` for (un)signed or floating-point.
+* projects compile quickly into a small, fast executable. most projects are one file.
+* i like indices for random access, but for sequential (incremental) access, i prefer pointer inc & dec. it's simpler, a bit more efficient, terser. instead of `u32 i=0;f(arr[i]);`, `u32*i=arr;f(i);` is more direct. pointers effectively combine array and index, which means only one datum to throw around instead of two.
+
+my desires:
+
+* compiler no optimize. many modern cpu's optimize, and idk if i agree with even _those_ optimizations or not; hopefully i'm writing for risc with vector extensions on any given project. inference (by the code system [compiler]) should be only insofar as the code that the user writes is abstract or vague. see <https://www.youtube.com/watch?v=w3_e9vZj7D8>
+
+== relying on compiler optimizations
+
+* passing constants to referentially transparent functions computes at compile time
+* probably, with `#define MY_CONST 4`, `(double)MY_CONST` inlines the cast constant, not casting at runtime. i tried testing this, but i couldn't find where in the disassembly the constant was specified.
+
+it's really not worth relying on a compiler to optimize an expression to a particular sequence of machine instructions. each case is arguably reliable, and is a tradeoff of convenience, efficiency, & readability. for example, modulus whose 2nd argument is a power of two specified as a constant will surely be translated into 2 instructions: `and` then `dec`. however, a c implementation of popcount can hardly be assumed to compile to a single instruction. in fact, even the gcc `__buildin_popcount` doesn't compile to a single instruction! it's not even _inline_! it actually ``call``s a popcount function that's surprisingly long! this is despite the gcc manual explicitly saying that "+++`__builtin_popcount`+++ generates the `popcntl` machine instruction." however, it does so when gcc flag `-msse4.2` is given. ...i guess that i should look up gcc flags that anyone would want enabled for each given architecture.... i can't imagine why the compiler wouldn't detect features and use them when available; why disable them by default, forcing the user to say "use it" in the command line? i'd think that specifying it in the source code is enough!
+
+== caveats
+
+=== off-by-one errors
+
+=== printing a table
+
+[source,c]
+-----------------------------------------------------------------------------
+for(int i=0;i<n;i++){printf("%-5s",x[i]);putchar(i%xPerLine?32:10);}return 0;
+-----------------------------------------------------------------------------
+
+has the problem that when `i==0`, the program prints a newline instead of a space. to solve the problem, simply change when we increment `i`:
+
+[source,c]
+------------------------------------------------------------------------------
+for(int i=0;i<n;){printf("%-5s",x[i]);i++;putchar(i%TperLine?32:10);}return 0;
+------------------------------------------------------------------------------
+
+== arrays, pointers, and fn args
+
+[source,c]
+------------------------------------
+#include <stdio.h>
+#include <stdint.h>
+void f(const char x[m][6]){puts(*x);}
+int main(){
+  const char stuff[n][6]={"hello"};
+  f(stuff);
+  return 0; }
+------------------------------------
+
+* all of a multidimensional array's dimensions, except the first, you must specify, in all declarations, including fn args in the signature. gcc is fine with me putting any natural numbers in place of `m` or `n`; or, i can simply omit `m` and/or `n`. both non-leading dimensions (and, i'm assuming, all, in the general case) must equal.
+
+strangely, the following segfaults:
+
+[source,c]
+-------------------------------------------
+void f(const char*const*const x){puts(*x);}
+int main(){
+  const char stuff[1][6]={"hello"};
+  f((const char*const*const)stuff);
+  return 0; }
+-------------------------------------------
+
+and doesn't compile without the cast; it gives compile error, "incompatible pointer type. expected ‘const char * const* const’ but argument is of type ‘const char (*)[6]’". how is `const char[][]` not a more specific version of `const char*const*const`? i'm thinking:
+
+-----------------------------------------------------------------------------------------
+const char*const*const
+^^^^^^^^^^ leftmost pointer dereferences to a const char
+           ^^^^^ said pointer is const
+                ^^^^^^ i'm pointing to that const pointer, and this pointer is also const
+-----------------------------------------------------------------------------------------
+
+well, then again, if i remove all `consts`, it fails just the same! i apparently don't understand how c treats pointers vs arrays. the failing program has the same disassembly as the working one, except that its `f` contains the extra instruction, marked "(1)":
+
+[source,asm]
+------------------------------------
+mov    QWORD PTR [rbp-0x8],rdi
+push   rbp
+mov    rbp,rsp
+sub    rsp,0x10
+mov    QWORD PTR [rbp-0x8],rdi
+mov    rax,QWORD PTR [rbp-0x8]
+mov    rax,QWORD PTR [rax]     ; (1)
+mov    rdi,rax
+call   1030 <puts@plt>
+nop
+leave
+ret
+------------------------------------
+
+i mean,...it's not `char**`, yet it can be dereferenced once to give a string, and twice to get a `char`...?! `const char*const x=*stuff; puts(x);` is just fine, though;, which means that i can do:
+
+[source,c]
+-------------------------------------------------------------------------
+void f(const char*const x){puts(x);}
+int main(){ const char stuff[][6]={"hello","jer"}; f(*stuff); return 0; }
+-------------------------------------------------------------------------
+
+so...after an array is dereferenced, it acts as a pointer—which i already knew—but before it's dereferenced,...how does it compare to pointers?
+
+ok, so, if you want to use a pointer to iterate through a list of strings, do the following:
+
+[source,c]
+----------------------------------------------------
+int main(){
+  const char*stuff[6]={"hello","jim"};
+  const char**x=stuff; // actually valid assignment!
+  puts(*x);            // prints "hello"
+  x++;
+  puts(*x);            // prints "jim"
+  return 0; }
+----------------------------------------------------
+
+=== wide characters & strings
+
+* you must `setlocale(LC_ALL,"")` (or whatever locale); else, question marks may print where wide characters are expected. this affects `getwchar`, too!
+* if you use any wide chars, then use only wchar fns; don't mix them with normal fns. wide fn variants: `wprintf`, `putwchar`, etc, if any. however, that's only if you use wide character strings; if you want to include wide characters in your otherwise-non-wide string, then you can just set the locale then use `%lc` in `printf` e.g. for a powerline: `setlocale(LC_ALL,"");printf("%lc\n",U'');` (assuming that that character shows as a "battery charging" glyph).
+  ** for `wprintf`, you'll want to use `%lc` for wide characters.
+* literals: `u'c'` for 16-bit character (up to codepoints 0~0xD7FF), and `U'c'` for 32-bit char (codepoints 0~0XD7FF or 0xE000~0x10FFFF) where `c` is actually a wide character. instead of `u` or `U`, `L` is for a `wchar_t` literal, which is an implementation-dependent size. all these apply to strings, too; simply use double quotes instead of single quotes.
+* don't use multibyte representations. these are deprecated and rarely supported. if you don't know what that is, don't worry about it.
+* see `<wchar.h>` & <https://en.cppreference.com/c/language/character_constant>
+
+''''
+
+* to work with particular endianness, see endian(3).
+* `execve` etc replace the current process by a new one. the first arg of the argvec is a dummy; that's why the man pages say that "by convention" it's the path name, since that's what it usually what arg0 corresponds to when a program is normally run.
+* `popen` _either_ reads from a process _or_ writes to its stdin. `pclose` gets exit code.
+  ** `fork(2)` with `execve` or `pipe` doesn't use a shell, and is finer control.
+  ** `posix_spawn` is "lighter" than `fork(2)` and more portable than `vfork(2)`
+  ** `int x=pclose(fp);if(WIFEXITED(x)){int exit_code=WEXITSTATUS(x);...}` ALL_CAPS macros are from `<sys/wait.h>`
+''''
+
+i was mistaken about the following code because i thought that postfix increments affected after the function call, which happens to be true for unary functions, but generally it's really after the _expression_, which is always delimited by commas or semicolons. also, one must be careful about using inline postfix increments in macros since we can't know when the macro evaluates those statements i.e. where they occur relative to other expressions in the macros' exapansion!
+
+[source,c]
+------------------------------------------------
+#include<stdio.h>
+int main(){
+  int i=0;
+  while(i<4)printf("%i ",i++); // prints 0 1 2 3
+  putchar(10);i=0;
+  /* the following loop prints:
+   1 0
+   2 1
+   3 2
+   4 3
+   */
+  while(i<4)printf("%i %i\n",i,i++);
+  return 0; }
+------------------------------------------------
+
+for such reasons, it's arguably better practice to put increments as their own statements or when using the comma operator other than as implied by a multi-parameter function call.
+
+.`strsep{3}`
+------------------------------------------------------------------------------------
+#include <stdio.h>
+#include <string.h>
+#define BB 128
+char B[BB],*l,*b,*f;
+int main(){
+  FILE*p=popen("rfkill -n --output TYPE,SOFT,HARD","r"); fread(B,BB,1,p); pclose(p);
+  b=B;
+  while(l=strsep(&b,"\n")){
+    printf("> ");
+    while(f=strsep(&l," ")) printf("%s :: ",f);
+    putchar(10); }
+  return 0;
+}
+------------------------------------------------------------------------------------
+
+prints 
+
+-------------------------------------------------------------
+> wlan ::  ::  ::  ::  ::  ::  ::  :: blocked :: unblocked ::
+> bluetooth :: unblocked :: unblocked ::
+>  ::
+-------------------------------------------------------------
+
+which obviously sucks. i really want to break on regex `/ +/` like AWK does. also, i don't want the last, blank line to match. so i suppose that `strsep` is useful sometimes, but i prefer manual delimitation:
+
+[source,c]
+------------------------------------------------------------------------------------------------
+#include <stdio.h>
+#define BB 128
+// max rows & cols
+#define I 5
+#define J 20
+char B[BB],*c=B,*t[I][J];
+int main(){
+  int i=0,j=0;FILE*p=popen("rfkill -n --output TYPE,SOFT,HARD","r"); fread(B,BB,1,p); pclose(p);
+  for(char last=0;*c;c++)switch(*c){              // tokenize
+      case 10:i++;j=0;case 32:last=*c;*c=0;break;
+      default:if(last<=32){t[i][j++]=c;}last=*c;
+  }for(i=0,j=0;i<I&&t[i][j];i++,j=0){             // print
+    printf("> ");
+    for(;j<J&&(c=t[i][j]);j++)printf("%s :: ",c);
+    putchar(10);
+  }return 0;}
+------------------------------------------------------------------------------------------------
+
+which gives the desired output:
+
+----------------------------------------
+> wlan :: blocked :: unblocked ::
+> bluetooth :: unblocked :: unblocked ::
+----------------------------------------
+
+we see that i can change `popen` to `fopen` to read a file:
+
+------------------------------
+just     a few fields     here
+for    you to  see!
+------------------------------
+
+and see its output when run through this program:
+
+---------------------------------------
+> just :: a :: few :: fields :: here ::
+> for :: you :: to :: see! ::
+---------------------------------------
+
+consider my comparison with my original factor code:
+
+[source,factor]
+-----------------------------------------------------------------
+{ "rfkill" "--output" "TYPE,SOFT,HARD" } process-lines rest-slice
+[ " " split harvest first3 [ "unblocked" = ] both? 1 0 ?
+    swap { f "wlan" "bluetooth" } index 0 or * bitor ] each
+-----------------------------------------------------------------
+
+as you can see, i'm storing the data in a number, and this code is very short...seemingly! however, if you actually look through the definition of `split`, and fully expand it, it's a freaking monster, whereas this c splitter uses _no functions_, just simple computing primitives, in 3 short lines, and parses into a table directly rather than needing nested calls to `split`. and it's still pretty terse! not only that, but it's nearly maximally efficient! the solution is even safe, naturally working on empty input, ragged tables. it does only statically allocate, and the way that it's coded, if more records than will fit are processed, then the latest ones are kept, the earlier ones lost. this is a reasonable semantic.
+
+it's not ideal, but i can't say that it's far from ideal, because a ridiculous ideal would be literally nothing, and this code is already hardly more than that! the only imperfection/cheat here is that i relied on the delimiters being of codepoints less than all the non-delimiters. the general solution would be to not use `last<=32`, but instead `last∈delims` i.e. a linear search, which is just one line of c.
+
+the essence of `split` is finding where the substring of consecutive delimiters ends and the start of the consecutive non-delimiters begins. some parser or regex fns would work well for this, but apl's method of duplicating the input, then replacing each element by a flag representing whether it's a delimiter or not, then...well, finding the positions where the last elt differs from the current—so, basically the same thing that i did, but less efficient. ok, i guess there really is no better way about this! it's easier in apl simply because it's a bulitin function, and is an array function, returning all starting positions together. man, i want a c with array/set (apl/prolog) semantics! the only thing that makes c better than these is the manual memory management and general control flow: `while`, `goto`, `break`, `continue`, `return`; and scoping model: ability to introduce new scope anywhere, lexical, nested scope. `while` is better than apl's restricted haskell-like fold/loop structures. gotta have that mutation and true bitwise arithmetic! pointers aren't any better than indices from the developer's perspective; one would only choose pointers instead of indices in c for slight efficiency gains, but auto-translation of indexing operations into pointer ones should be handled by the compiler.
+
+== things that i don't understand
+
+in the following code, `C` works fine, but using `D` instead causes compilation error, "variably modified ‘buf’ at file scope":
+
+[source,c]
+--------------------------------------------------------
+#include<stdio.h>
+#define C 65536
+const size_t D=65536;
+char buf[C];
+int main(){ buf[4]=6; printf("%i\n",buf[4]); return 0; }
+--------------------------------------------------------
+
+what? also, the following code complies to assembly that does nothing because my loop var is `unsigned short` instead of any larger integral type:
+
+[source,c]
+------------------------------------------------------------------------------------------------------
+#include<stdio.h>
+#define C 65536 // or anything larger
+int main(){ char buf[C];for(unsigned short i=0;i<C;i++)buf[i]='X'; fwrite(buf,2,C,stdout); return 0; }
+------------------------------------------------------------------------------------------------------
+
+why? it's valid; a short may occupy [0,65536). oh, i think i see: on the last iteration, `i` is incremented, causing overflow back to 0, which causes infinite loop, making the remainder of the program unreachable!
+
+also, see <https://www.gnu.org/software/c-intro-and-ref/manual/html_node/Declaring-an-Array.html>.
+
+== compiling
+
+example: `gcc -lcurl -lm myfile.h myfile.c` to use cURL and math libs. arg order is important: must load libs before they're required i.e. put all of them before your files. `-shared` _compiles all args into_ one output shared object file.
+
+== my technique
+
+* all expressions that would be defined `inline` in factor should be defined as macros in c
+  ** try to define as many expressions this way as possible
+* desire to avoid branching by expressing multiple "different branches" all by one common arithmetic expression form
+* we can express some combinators as c macros, and we can avoid macros by using clever arithmetic mutation.
+* macro namespace "hygeine" isn't a concern if you use few variables and strictly name them according to conventions e.g. names beginning with an underscore, or the use of `X` & `Y` for arrays with `i` & `j` as their indices, and `x` & `y` as atoms. aside from that, we can probably exploit arithmetic design to avoid the desire for combinators....
+* avoid structs except bitfields. structs concern align/padding. structs are useful only when stored in arrays; but, rather than an array of structs, store global arrays of struct attrs e.g. instead of `struct{int x,y;}[]`, use `int x[],y[]`. if you would store a pointer to a struct, such as when using `CURLOPT_PRIVATEDATA`, then store an index instead.
+* scope vars to where they're used, so that the compiler can use those registers for other vars in other places. however, don't name vars meaningfully unless it's truly useful, and use each vars for multiple purposes where possible. also, use a common semantic scheme. for example, i use _a_ & _b_ to mean the start & end of an interval. i can use `tb` & `ta` instead of `now` & `then`. when _a_ is missing, it may be assumed to be zero and/or _b_ means "length".
+* may `while` & `case` be your only control flow words. else you may use `if` or ternary operator as practically required (i.e. it can't be expressed well by arithmetic even in a macro).
+
+`for` is totally worthless. ignore its existence. `for(A;B;C){body}` is just `{A;while(B){body;C}}`. the separation between `body` & `C` is completely arbitrary. `B` is the same for both `for` & `while`. `A` may as well precede the `for` syntax token, depending on whether its vars should be scoped to `body` vs already in scope; however, scoping is not especially relevant to loop vars, so just enclose in braces as usual to scope. just as `errno(3}` is a global var whose value reflects the most recent relevant operation, so may as well be any index variables that one would usually scope for a loop. now, a special loop syntax within which tacit index variables were available could be worthwhile; however, that's a very function-oriented design. i prefer c's machine-level, mutation-oriented design, because it's more general, more flexible. as i've mentioned before, somewheres, but never so compactly & clearly: functions are like separate rooms each of their own design, and these rooms have certain doors. contrast this with c's style, where everything is just one large room. it's easier to move data around a room than trying to pass e.g. large furniture through doors. or, if you want to talk to someone, then you must open a door in order for your voice to reach them. doors just get in the way. a mess is a mess, regardless of whether you stuff parts of it behind closed doors, or partition the mess! good code is non-messy code—properly, code that's no messier than the relations that it encodes, the _program's intrinsic complexity_.
+
+`C` executes for each iteration, including when `B` finally fails, which can confuse. to find the index of the element that satisfies a predicate, `int i=0;for(;i<sizeof(x)/sizeof(*x)&&!p(x[i]);i++);` does not work: upon not finding a satisfactory element, `i` is the length of `x`, but otherwise is one more than the found element's index. what we actually want is something like `while(i<[...]);else i++`—namely, `int i=0;while(i<sizeof(x)/sizeof(*x)&&!p(x[i]))i++;`. upon finding an element, `i` does not change, but if an element is not found, then `i` increments to `x`'s length, then fails the `i<sizeof[...]` condition, short-circuiting so as to avoid oob.
+
+TIP: rather than wait for a segfault then open a debugger, it's good practice to `#define DEBUG 1` then augment your code with verbose output, so that you can see the intricate machinery of your program as it runs, to check that all data are being processed correctly, and have assumed/correct form, and that, generally, nothing strange & unanticipated is happening! it's a way to observe your program, to think about how it runs, how it could be coded or designed better, plus it helps you catch logic flaws or bad assumptions about your input data.
+
+=== i/o
+
+TODO: how to do safe i/o? might want to revisit that 3-part fp complete article series about rio's `handle`-like combinators. but first i must understand how, if any, async exceptions/interrupts exist in c, probably.
+
+* see `fread(3)` & `fwrite(3)` of `<stdio.h>`
+* `FILE*` is posix, buffered, unlike file descriptor-arg'ed fns such as `write(2)`.
+* stderr is typically unbuffered
+* append mode (O_APPEND) appends to <the eof at the time that `write(2)` is called>. if you seek then read, then write, then it's still appended (says dave plumber; but how then do we overwrite data?)
+* /dev/tty is a virtual device for the terminal even if stdout & stdin have been redirected.
+
+useful fns:
+
+* `fdopen(3)` wraps an fd into a `FILE*` which makes it buffered. `fileno(3)` is the dual.
+* `freopen(3)` redirects streams
+* `popen(3)` opens a pipe to a new command-line process
+
+=== serialization
+
+c supports serialization implicitly:
+
+[source,c]
+--------------------------------------------------------------------------------------------------
+#include<strings.h>
+#include<stdio.h>
+#include<unistd.h>
+
+typedef struct {int x,y; char c[14];float z;} s;
+const char PATH[]="/home/nic/FILE.bin";
+
+int main(){
+  s a={64,98,"stuff here",94.65470f};
+  int ne=access(PATH,F_OK);
+  FILE*f=fopen(PATH,"a+"); // a+ opens for reading & writing, creates file if needed, and doesn't truncate
+  if(ne){fwrite(&a,sizeof(s),1,f);fflush(f);puts("newfile");}
+  rewind(f);                        // seek to beginning
+  memset(&a,0,sizeof(s)); // ensure that `fread` is what sets the correct values
+  printf("%i %i %s %f\n",a.x,a.y,a.c,a.z);
+  fread(&a,sizeof(s),1,f);
+  fclose(f);
+  printf("%i %i %s %f\n",a.x,a.y,a.c,a.z);
+  return 0; }
+--------------------------------------------------------------------------------------------------
+
+on first run, it prints:
+
+--------------------------
+newfile
+0 0  0.000000
+64 98 stuff here 94.654701
+--------------------------
+
+and on subsequent runs, it prints the same but without the "newfile" line. a hexdump shows that the struct values are written as nice & simple raw bits!
+
+=== `printf(3)`
+
+* alignment: `%8d` is space-padded. `%08d` is padded w/zeroes. `%-8d` is left-justified (padding on right). `%10s` or `%-10s` to align strings. str precision means max str len; it will pad if the str len is less than `d`, but otherwise prints as though no precision were given. `printf(`%.*s`,len,ptr)` easily prints a substring or non-null-terminated str.
+  ** dynamic width & precision/length:
+    *** printf(`%*d`,width,value)
+    *** printf(`%*.*f`,width,precision,value)
+    *** printf(`%*.*s`,width,max_chars,str)
+* `%a` outputs an IEEE754 exactly, in hex.
+* hash is the "alternate format" flag. for hex (`%#x`) and binary (`%#b`, std since c23), it includes the prefixes `0x` & `0b`. for floats, it ensures that the decimal is printed; the output shows that this is certainly a non-integer value.
+* re-ordering parameters: `printf("%2$s is param 2 and param 1 is %1$d\n",p1,p2)`
+* for `size_t`, use `%zu`. for ptrdiff, use `%td`. for max-width integers, use `%jd`. for fixed-width ints, use macros from `inttypes.h`
+* `%n` stores the number of characters written yet:`printf("stuff is%n here",&cnt)`
+
+.store a formatted str in memory without knowing/guessing its (max) length beforehand
+[source,c]
+------------------------------------------------
+size_t len=1+snprintf(NULL,0,fmt_str,params...);
+char*buf=malloc(len);
+snprintf(buf,len,fmt_str,params...);
+------------------------------------------------
+
+=== interactive development
+
+though people used to code programs on punch cards, then submit them to whoever ran the computer, then would wait seweral days before being told the output, and though one ought to develop programs on paper wherever they please (not tethered to a computer), in many cases, interactive development is very helpful. here are some solutions:
+
+NOTE: this is about interactive _development_. if you want to make your program interactive & custom to the user to such an extent that an interpreted language is desired, then the needs, and so design, of such a system would depend on the program that you're writing: the efficiency, degree of functionality, and supposed ergonomics for the user.
+
+* you could find then learn how to use a nice debugger, but it's probably not worth the trouble. i never needed a debugger in haskell, and i shouldn't in c, either. basically do repl-style development, but rather than use a repl, just edit a c source file then use `tcc -run` with it. your c code should be short, modular, & efficient enough that compile time is practically zero. if you really need to save state, then read & write to some file in `/dev/shm`, which is a virtual file system in ram on linux. rather than have a bespoke repl program, just keep editing a c source code file, and pipe the buffer to `tcc -run`, printing whatever you need to some output buffer. make a bind in your text editor for this, so that you can just press e.g. `ctrl-i` to append to the output buffer. hell, you could just, in a separate terminal window, make a fifo, give it to `cat` or something to listen on it like `tail -f`, and have your c program write to it.
+* link an interpreted language, e.g. lua, to your c program
+* write your own repl in a few lines of c. it's a unique opportunity to make your own language (which ought to be simple). there's no particular reason to make it c-like, nor to support any arbitrary c features, such as dynamically declaring struct types. indeed, you need to enable the language to interpret only those things that are actually variable! you can store variables in a hash table (or arrays). similarly define builtin/primitive functions as a hash table or 2 arrays; use function pointers. finally, write a parser; if it's a simple language (such as k), then you can code one from scratch easily; else use a link:https://bford.info/packrat/[packrat parser] such as maybe link:https://www.soasme.com/PeppaPEG/[peppa peg]. if you think that you need something more complex, then make your language simpler. i mean i haven't tried link:https://github.com/antlr/antlr4/blob/master/doc/index.md[antlr] because it seems potentially complex,...but it might be simple for simple cases; you might try & like it.
+
+=== debugging
+
+* printing values
+* blinkenlights (haven't used yet)
+
+==== gdb
+
+a stellar program! basic use:
+
+* to inspect last segfault, run `coredumpctl debug`; `gdb` is default debugger
+* `p <EXPR>` to print any (context-sensitive) expression
+* `b <BREAKPOINT>` to set a breakpoint which may be specified as `<file>:<line number>`, or simply a function name, which may be qualified in c++ e.g. `myNamespace::fn`, or `<file>:<fn>` e.g. `../file.cxx:ns::fn` or `../file.c:fn` 
+* `run` to invoke the program. useful after setting breakpoints.
+  ** alternatively, `start` sets a breakpoint at the start of the program then runs, so you can step through from the beginning
+* `delete breakpoints`
+* `s` to step to next source line. gdb does not support (at least, by `step`) stepping into the next expression. therefore, break lines appropriately.
+  ** one example is that, to conditionally break, put an `if`, with its body being an empty statement—just a semicolon—on the next line; then put a breakpoint on that line.
+* `n` to step over
+* ?? to step out of
+  ** `up` & `down` traverse the call stack?
+* `bt` to print stack trace ("back-trace")
+* `l` to print source code around current position
+
+idk when `gcc -g` is useful.
+
+to put a watch on a variable, breaking/pausing when the variable is mutated—a "watchpoint" (see the gdb user manual, §5.1.2)—use `watch`. it breaks whenever its argument value changes; `rwatch` & `awatch` are for when the value is read or written, respectively. `info watchpoints` shows all watches.
+
+=== syntax, semantics, and primitives
+
+* to create an n×m matrix: `int x[n][m]`. `x[i]` is an array of length `m`. you must initialize if needed! NOTE: printing character arrays in gdb(1) *does not print the trailing nul byte*!
+
+`if(x&&a=b)...` doesn't work; you'll get "lvalue expected"; you must parenthecize the assignment: `if(x&&(a=b))...`. idk what the general rule is about lvalues and inline assignments, but we see a similar thing here:
+
+[source,c]
+------------------------------
+#include<stdio.h>
+#include<string.h>
+int main(){
+  char*c,*d;
+  d=1+(c=strchr("helao",'l')); // fails with "lvalue expected" if we remove parens
+  putchar(*c); putchar(*d); return 0; }
+------------------------------
+
+i didn't expect this, since both `=` and `+` are right-associative. maybe i'm too apl-brained to see the error.
+
+typedefs share a namespace with vars & fns. they even have values.
+
+[source,c]
+-----------
+typedef int x;
+sizeof(x) // valid. 4 on x64.
+x+4 // also valid. gives a different value each time i run the program
+-----------
+
+`extern` ("external linkage") most exactly is a flag to the complier that says "search for object at link time". it allows multiple "modules" (compilation units, i presume) to share data w/o declaring it in a (public) header. for fns, it's default and complements `static`; specifying `extern` for a fn only serves as documentation to mean that it's defined outside this module. data have opposite defaults. we can have one file declare a var (and thus the compiler reserves memory for it), then another module declares it `extern` (referring to extant memory created for the other module), and now both refer to the same cross-module var.
+
+`extern "C"` exists in c++; it disables _name mangling_, a c++ thing required because generally any function may be overloaded, and in actuality (asm/dlls), overloading does not exist; mangling is to translate a c++ fn signature into a unique name.
+
+therefore you'll often see:
+
+[source,cpp]
+----
+#ifdef __cplusplus
+extern "C" {
+#endif
+// Declarations of this file
+#ifdef __cplusplus
+}
+#endif
+----
+
+* to print the result of the preprocessor (namely macro expansion, but it also unfortunately includes `#include` macros) in gcc (and perhaps other compilers), use the `-E` command line flag
+* `__func__` is a "predefined identifier" [C99] that refers to the currently executing function name
+* the `register` keyword was perhaps useful when introduced, but compilers now usually do a better job than humans, so just don't use `register`; if you really want speed, then hand-code assembly instead.
+* `volatile` vars aren't optimized by the compiler. the output program always reads from the volatile var's memory address, rather than some temporary register. of course, this is useful only when the variable is to be modified at any time, such as by an interrupt service, or the variable is state shared across threads or other async proccesses.
+* `static` variables: initilize only once during program runtime. unlike c++, `static` requires rhs to be a constant. `static` for global variables has an entirely different meaning: that it's not visible to other compilation modules.
+  ** TODO: in the executable, are static variables stored differently from globals?
+* `static` functions: scoped only to the file in which they're defined. it's really strange that a c language feature affects preprocessor directive `#include`.
+* `register` suggests to compiler to store that variable in a CPU register
+  ** only for automatic variables, including function parameters
+* `unsigned` alone is shorthand for `unsigned int`, even in `sizeof()`
+* adjacent string literals are concatenated
+* for both string and character literals (`wchar_t`), an `L` prefix means "extended character set"
+* concatenation of wide and ascii literals is undefined
+* fndecl ("prototypes"): `<type> <name>(<args...>);`
+  ** prototypes were actually created in c++, then put into the ansi c standard afterward. before prototypes, the compiler knew only functions' return types and names, not their arguments.
+  ** prototypes (at declaration time) may omit parameter names, though they should be included when their semantic info is useful.
+* old fndef style, `<type> <name><<args>|()><params...>{<body>}` compilers don't check args.
+  ** if fndecls are used, they must use `()` instead of `<args...>`.
+* lacking type assumes `int`. this is traditional but non-ansi syntax.
+* `int x='abc'` sets `x` to that bitstring
+* comma-delimited statements are like `begin` in scheme
+
+==== types
+
+* type _compatibility_ tells which types may be used as parameters to functions, and which types may be on the lhs & rhs of `=`. argument passing should behave like assignment, and `l=r`, where `l` & `r` are pointers, is permitted provided that the qualifier set of the type pointed to by `l` is a superset of the type pointed to by `r`.
+* "each [function] argument shall have a type such that its value may be assigned to an object with the unqualified version of the type of its corresponding parameter." —the ansi standard
+* qualifiers (e.g. `const`) have higher precedence than the pointer operator, `*`. thus `const char*` is a pointer to a `const char`, and `const char**` is a pointer to a pointer to a `const char`.
+* `restrict` means TODO
+
+===== example implications
+
+`char*x;const char*y;y=x;` is valid, but `x=y` is not. technically, `x` points to `char`, `y` points to `const char`. `char` is compatible with `char`, and `const char`'s qualifier set ({const}) is a superset of `char`'s (∅); therefore the code is legal.
+
+`char**` is incompatible with `const char**` because the things being *immediately* pointed to are not compatible; a pointer to a `char` is incompatible with a pointer to a `const char`; from the perspective of a pointer, `char*` and `const char*` differ.
+
+==== qualifiers
+
+.const
+
+does not strictly make invariable a value! only disables the var being qualified from appearing in the lhs of `=`. it's commonly used for pointers, to mark that within the current scope, a variable (by that *identifier*) will not be modified.
+
+[source,c]
+---------------------------------------------------------------------
+#include <stdio.h>
+main(int n,char**v){const int x=4;int*y=&x;(*y)++;printf("%i\n",*y);}
+---------------------------------------------------------------------
+
+prints 5. in `printf` i could've used `x` instead of `y`. `cc` warns that `y=&x` discards the `const` qualifier. changing `(y*)++` to `x++` causes compilation error, "increment of read-only variable x."
+
+`const a=4;const int*x=&a;int i=2;x=&i;` is valid. to quote ken thompson, "`const` only confuses library interfaces with the hope of catching some rare errors."
+
+the only really useful use of `const` is in function parameters, to ensure that the function can't modify it.
+
+to make const:
+
+* a pointer only: `int*const p`
+* its value only: `const int*p`
+* both: `const int*const p`
+
+in `int*p`, `*p` is an `int`. `const` modifies the token to its right.
+
+==== type coercion
+
+in old c, an unsigned type used (in any binop) with an int or smaller signed type, results in an unsigned type. in ansi c, using different integral types results in either un/signed depending on the relative sizes of the operands' types. idk the details, but one should always cast to same un/signedness.
+
+==== ansi vs traditional c
+
+the following can't be used in traditional c:
+* `signed`
+  ** `getchar()` might be negative, and so must be assigned to an integer type.
+  ** unary `+` (which is a no-op anyway)
+  ** `long double`
+  ** `const`
+  ** enumerations
+* chars are always converted to ints in expressions.
+* `void` is not available in traditional c. fns that return nothing assumedly return `int`.
+* many old c compilers expect that the first character of a preprocessor directive line is a `#` without leading whitespace.
+* the `unsigned` qualifier can be used to qualify integer types only (of any size)
+* automatic arrays cannot be initialized in declarations in old c. only external and static arrays can be so initialized. therefore, automatic static arrays are often used primarily so that they can be initialized.
+* automatic structures and arrays of structures cannot be initialized in declarations in old c. some old compilers may not allow references to entire structures, requiring the use of structure pointers or individual structure members. 
+
+==== preprocessor macros
+
+* `#define a(p) val(p)` sees `p` as a macro variable. `#define a (p) val(p)` defines `a` (matching the `word` regex) to the string literal `(p) val(p)`.
+* `#define #expr` encloses `expr` in double quotes, with automatic adjacent string concatenation and quote character escaping
+* `##` in a macro definition concatenates two argements, e.g.
+  ** `#define paste(a, b) a ## b` or `paste(Z,X)` produce `ZX`
+* may use `#if !defined(var)` instead of `#ifndef var`
+* when invoking a macro, you must provide exactly the number of args that the macro takes, though args may be blank
+* when invoking a parameterized macro, it must have an argument vector (though it may be empty); else they're treated as c code, not a macro, at least in gcc.
+* when calling a macro, arg exprs using parens must match those parens; however, braces or brackets don't need to match e.g. `mac(x[3,5)` is legal.
+* inside a macro definition, args prefixed by a hash will expand to literal syntax as a string literal. as per c, juxtaposed strings are concatenated. the expansion occurs only once i.e. if the expression contains macros, the string is produced without them expanded.
+
+=== pointers
+
+* one may arithmetically operate on a pointer in a function; this does not change the pointer nor any memory it references outside the function scope
+* a nice way to pass a pointer starting at position 2 in a memory block: foo(&a[2]) //foo(T*)
+* negative array indicies and (the index one past the last of an array) are legal
+* behavior of binary comparison operators over pointers are defined only if both operands refer to either elements in the same array, or the first element past the array's last
+* pointers can be cast to void (and function) pointers and back again without any loss of information; void* is used for general function types - generally when used as parameters to functions that take other functions as parameters
+* addition of pointers is illegal, but subtraction is legal
+* example function pointer: void qsort(void **v, int left, int right, int (*comp)(void *, void *)) // comp is a function pointer; *comp is a function; invocation looks like this: (*comp)(idk,6,5,lt).
+* int *() //function of unspecified parameters returning pointer to integer (see The C Programming Language 2nd Edition, Appendix A.8.8, "Type Names")
+* init struct elts to 0: `struct T t={0};`
+* pointers' difference is an offset
+
+.pointer mutation & scoping behavior example
+[source,c]
+---------------------------------------------------------------------------
+#include<stdio.h>
+char x[]={4,6,5};
+char*a=x+1;
+//void f(char*p){p++;printf("%i\n",*p);} // prints 5, doesn't mut a
+void f(char**p){(*p)++;} // inc's a
+int main(unsigned argn, char args){ f(&a); printf("%i\n",*a); } // prints 5
+---------------------------------------------------------------------------
+
+=== idioms
+
+* print a string as uppercase: `while(putchar(toupper(*i++)));` if we don't check for i/o errors or `putchar` returning `EOF`.
+* `strcpy(char*s,char*t){while(*s++=*t++);}`
+* `strcmp(char*s,char*t){for(;*s&*t&&*s==*t;s++,t++);return *s-*t;}`
+* push to array: `*p++=val;`
+* pop from array: `val=*--p;`
+* "on-the-fly" struct declarations (no need to [use curly braces to] explicitly delimit one struct array member from another (though that would still be correct syntax)): `struct key{char* word;int i;}keys[]={"key1",5,"key2",0,...};`
+
+there are no true `bool` arrays. even in c23, `bool` still holds a byte in memory. thus, bit arrays are `char A[]` where the ith bit is `(A[i/8]>>(i%8))&1`; to set it: `A[i/8]|=(1<<(i%8))`; to unset it: `A[i/8]&=~(1<<(i%8))`. on x86, `gcc -O2` translated the unset expr into the `btr` instruction. i changed `main` to instead set the bit, then recomplied; gcc didn't translate the setting expr to `bts`, but the code for `main` increased only 2 bytes. i mention `bt[r|s]` only because it's directly what we want. it's nice that x86 has it; i wish that c would have it. it'd be clearer code than the reader needing to recognize the idiom.
+
+=== data structures
+
+* 'struct' is part of the type name for structs; e.g. in c++, there may be a struct called record, and so record would be the datatype; in c, 'struct record' would be the datatype. (same for unions)
+* a union may be initialized only to the type of its first member
+* bit fields:
+*   inside a struct (or union too?) an int (always make either signed or unsigned for portability reasons; or _Bool in C99) may be declared a bit field of n bits via the following syntax:
+
+[source,c]
+----
+struct bits {
+  unsigned int i : 3; //makes i 3 bits long, thus making acceptable values 0~7; attempting to assign a value outside this range generates a compiler warning and has undefined behavior
+  unsigned int : 5; //fill to 8 bits
+  unsigned int : 0; //fill to nearest byte
+  unsigned char c1 : 4, c2 : 4; //c1 and c4 are both 4 bits long; splitting a byte
+};
+----
+
+* a bit field like this must be inside a struct, and must be declared without assigning it a default value; i.e. a bit field must have separate declaration and definition statements.
+* bit field arithmetic is identical to short int's.
+
+=== useful headers
+
+* stdlib (libc) `info libc`. particularly:
+  ** in §5.9, _search functions_: `strstr` finds a substring, and `strchr` finds a character in a string.
+  ** the gnu c lib has fn `strfry` which performs an in-place fisher-yates shuffle
+  ** in §9.2, linear search, `lfind`, and its variant, `lsearch` which adds the query to the end of the array if it's not found; and binary search, `bsearch`. the `info` doc for `bsearch` notes the interesting fact that the array doesn't need to be completely sorted; it needs to be sorted only wrt the query.
+  ** `qsort` is really any sort. in glibc, it was quicksort, but now it's merge sort. sadly, c uses sort instead of grade like apl.
+  ** §9.5: one global hash table, or many if you use gnu c extensions (i.e. fns available only in glibc). to insert elements, call `hsearch(x,ENTER)`. CONSTRAINTS:
+    *** not resizable
+    *** elements cannot be replaced
+    *** there seems to be no way to iterate over the key/value set
+    *** `hdestroy` does not free memory, so if you've inserted dynamically-allocated memory into the table, you must track it yourself to free later (or never free it, if that's alright).
+    *** considering that hash tables are limited version of sql relations, require their own interface, and here don't support replacement, i prefer static arrays, as usual. yet, a hash table is useful for fast lookup of a fixed-size unsorted set.
+  ** §9.6, _`tsearch`_, describes a treeset. elements can be added or removed.
+  ** §20.2, _integer division_, describes `typedef struct div_t {int quot,rem;} div_t` and `div_t div(int num, int denom)` &c. NOTES:
+    *** `gcc -O2` *does not* replace calls to `div` by x86 instructions `div` or `idiv`.
+    *** `#include <stdlib.h>`.
+* stdio.h: printf, scanf (great way to read-in formatted & non-regex strings! remember scanf takes POINTERS as arguments); fopen &c and FILE, fgets & fputs (be aware which functions require file descriptors and which a filepath)
+* ctype.h: for islower, isalnum, &c
+* math.h: H3 functions, fabs (absolute value), trig
+
+=== deficiencies
+
+* not a feature, but a convention: partitioning into headers and source/implementation files
+* the ansi standard allows for undefined behavior quite readily by not requiring compilers to enforce (or even notify the programmer about) semantic correctness
+  ** _strictly-conforming_ code uses only _specified_ features, doesn't exceed implementation-defined limits, and doesn't depend on _implementation-defined_, _unspecified_, or _undefined_ features
+    *** _conforming_ code is such but allows output to depend on implementation-specific features
+* uses pointers as their own type, rather than allowing any word to be dereferenced. this introduces many horrible concerns such as whether `char**` is compatible with `const char**`.
+
+=== good code examples
+
+* `dirwalk(int fd,void(*f)(int))` runs `f` on the given file descriptor. if `f` calls `dirwalk`, then they're mutually recursive. `f` being a callback parameter that may happen to be recursive is a more flexible design than making `dirwalk` recursive.
+
+=== compiling & libraries
+
+in command lines, i'll put strings for you to specify in angle brackets. if the string is your choice, then the variable name will end with a colon; if it doesn't end with a colon, then it's a determined value that you must know to specify.
+
+link:https://justine.lol/cosmopolitan/functions.html[justine's cosmopolitan libc] is an ape lib for common c fns like io & pipes, fs, threads, signals, malloc &al, 
+
+NOTE: the best reference for gcc is the pdf; next-best is the `info(1)` page; and lastly, `man(1)` page!
+
+cool gcc options:
+
+* `--target-help` tells about architecture-specific options (for this machine's architecture)
+
+* use link:https://bellard.org/tcc/[tcc] (the tiny c compiler) to run c scripts via a shebang line
+* to compile source into a shared library: `gcc -shared -fPIC src.h src.c`. for a static one,...?
+  ** `-static`? i know that, when loading libs, that option prefers static libs when there's also a shared object of the same name.
+  ** omitting `-o name` makes gcc name the output according to what is actually output: an assembly file, a shared or static library, or an executable. this is useful to check that gcc is doing what you expect.
+  ** TODO: what is the gch precompiled header file? is it just caching for compilation?
+
+.about libraries
+
+TODO: i must beware at which point we're talking about the c language itself, vs a language like c (since c is just about as low-level as possible while abstracting over architectures), vs c as it's used—as necessary vs common, by compilers or oses. c is a good language for many reasons, but it's important as a general hacker to not bias oneself to unnecessary—however practical—practices!
+
+. an _object file_ (typical extension: `.o`)is the product of compiling source code files (or one) none of which defines `main`. object files are not executable; they exist as an alternative to source code files when compiling other programs. the reason to use them instead of source code files is...just if you want closed source? or if the compilation is expensive? or just that they were compiled with certain compiler options, and distributing a single file is easier than distributing source & makefiles?
+. a _static library_ aka _archive_ (typical extension: `.a`, or `.lib` for windows) is a packaged collection of object files, linked with [into] an executable when *compiled*
+. a _dynamic library_ aka _shared object_ (typical extension: `.dylib` (mac), `.so` (other \*nix), or `.dll` (windows)) is linked with an executable when *run*
+
+`ar(1)` un/packages [object] files into/from a static library file.
+
+TODO: static libs vs static linking. is there such a thing as _static libraries_?
+
+library files' advantage  over source code:
+
+* fewer files to distribute
+* easier to keep many versions simultaneously
+  ** particularly, for src that has a main fn but otherwise may still be used as a library for its other fns, i like to keep an object file that lacks `main` so that its other fns are available for other programs.
+* relieve compiling the libs' corresponding source files
+
+but, of course, the source code can be modified, whereas the libraries cannot be.
+
+i guess that static libs' advantage over dynamic is that one only needs to distribute one executable file rather than also needing to distribute the dll's...but that hardly seems like extra trouble.... well, i suppose that, for systems that update dll's independently, e.g. via a package manager where the executable is not also in the package repository, then static linking guarantees compatibility / correct behavior between the library and executable. oh, and the _compiler_ can optimize the library code with the executable's; no such affordance exists at runtime. an advantage of dll's is that many programs can share code, making easier the updating those common parts. static libs are better for embedded systems which need efficiency, and apparently, when distributing a single file is much easier, which i imagine is that one writes a single blob to wherever the bootloader runs. libs are smaller than source, which i guess is a problem only if you write really bloated source, which is common. another advantage of libs over src is that, if the dep tree has many levels i.e. is over many independently-developed projects depending on other such projects, then a single library consolodates not just many source files, but many src files from many URIs!
+
+basically, if you write libre atw c, then just distribute the source code and forget about libraries. keep life simple, enjoy the code, and don't waste time with bullshit; go live your life.
+
+TIP: fragmentation is the dark side of modularity. orthogonality sacrifices integration!
+
+apparently dynamic linking has "overhead" and executes more slowly than statically complied stuff. of course, but i wonder the overhead's/latency's degree.
+
+TODO: how to write a file that can be used as both an executable (run its `main`) and a static or dynamic library for another program having its own `main` to use? also, how tf do i compile a static object file? and how tf do i include a shared object in compliation? why didn't `-L lib -lpl` work?! what about `-Wl,-soname,myfile.so`? `-Wl,` passes options directry to linker.
+
+=== common libs & fns
+
+* see `info libc`
+
+| `bstring(3)` | bytestrings
+| `memset(3)`  | fill memory with constant byte
+| `access(3p)`  | test file existence
+
+=== "array c"
+
+an example of adding thousands separators to a string of digits in j, k, & c:
+
+[source,c]
+----------------------------------------------------------------------------------------------------
+c s commafyint(c s x){ // PRECONDITION: 0<#x. j: ([,',',])/@(_3|.\])&.|. . k: ","/|{|'(&~3!!#x)_x}@|
+u i=1,j=1,bx=strlen(x),by=bx+(bx-1)/3;s y=malloc(by+1);y[by]=0;
+W(i<=bx-1,y[by-j]=x[bx-i];I(i++%3==0,y[by-++j]=',')j++)y[by-j]=x[bx-i];w y;}
+----------------------------------------------------------------------------------------------------
+
+.statically-sized stack/queue
+[source,c]
+------------------------------
+type stack[size],*next=stack;
+next==stack      // empty?
+*next++=val      // push
+next==stack+size // full?
+*--next          // pop
+next-stack       // count
+------------------------------
+
+notice that `next` always points to an address not set. i thought about this code in about 5~10 minutes. i thought about how data would be stored rather than assuming that we'd use the "head", then trying to make a structure to fit that. always follow the nature of the code, of the machine!
+
+== inline assembly
+
+=== gcc
+
+all examples use `gcc -masm=intel`. i reference intel's _intel 64 and ia-32 architectures software developer's manual_. see the gcc manual: §extensions to the c language, §inline assembly. remember that unnamed arguments are numbered, prefixed by a percent-sign in the assembly, and numbering starts from zero; outputs are enumerated first, then inputs, as connoted by their order for the `asm` syntax: it's `asm` [mods] (assembly...) : outputs [: inputs] [: clobber] [: goto]. outputs or inputs amy be blank e.g. `asm () : : "r"(myInput)`.
+
+* one input (`x`), one output (`y`): `asm inline("popcnt %0,%1":"=r"(y):"r"(x));`. note, however, that `popcnt` allows both operands to be the same.
+* two inputs, one of which is also an output: `asm inline("btr %0,%1":"+r"(x):"r"(y));` overwrites `x`, as connoted by the plus sign. idk when clobber is needed.
+
+== toolchain
+
+TODO: address config scripts, make, cmake, automake, meson (configs) & ninja (builds); and compare linkers and discuss logics/programs to determine & test which linkers are used.
+
+when compiling, "undefined reference" is a linking error. if code compiled, then the _header_ files were found, yet the compiler couldn't find the _object_ code where the functions are defined. you need to link against the library where it is defined. 
+
+first the preprocessor, then compliation into assembly, then assembling into an "object file" (ext `.o`), then linking.
+
+it seems stupid (and likely is) that a compiler can find libraries as per searching the usual paths (e.g. `/usr/include/`) for files given by `#include<...>` but doesn't pass this information to the linker. indeed, the `-l _lib_` option passes _lib_ directly to *the linker*. to know how the linker resolves _lib_ to an actual file, see `ld.so(8)`. *astonishingly, there is no general way to to know the argument to `-l` from the name given to `#include` in your c source*. you must search .so files or hope that documentation says, provided that you even know which docs to read! for example, i run `man 2 exit` and the manpage says that the library is "Standard C library (libc, -lc)" and to `#include<unistd.h>`, so i run `tcc -lc myfile.c`, but compilation emitted "warning: implicit declaration of function 'exit'". wtf? apparently, as someone online noted, and, as it turns-out, `exit(3)` notes, i must `#include<stdlib.h>`. indeed, this seems to be the right header to include. wtf is happening with `exit(2)`? can i not call it? would love an explanation for this.
+
+*however*, i have found `pkgconf(1)` which provides such things as `pkg-config --libs --cflags mpv` which outputs compiler flags needed to compile with libmpv—namely, `-lmpv`. i'm just using mpv as an example, here.
+
+== dynamic loading
+
+TODO: wtf is "relocating" [done by the dynamic linker's _global offset table_ & _procedure linkage table_]?
+
+like dynamic linking, but controlled by the program via an api (at least for linux), rather than automatically done in program initialization.
+
+|==============================================================================
+| `dlopen`  | makes an object file accessible to a program
+| `dlsym`   | obtains the address of a symbol within a ``dlopen``ed object file
+| `dlerror` | returns a string error of the last error that occurred
+| `dlclose` | closes an object file
+|==============================================================================
+
+The process begins with a call to dlopen, providing the file object to access and a mode. The result of the dlopen call is a handle to the object that will be used later. The mode argument tells the dynamic linker when to perform relocations. There are two possible values. The first, RTLD_NOW, indicates that the dynamic linker will complete all necessary relocations at the dlopen call time. The second and alternative mode, RTLD_LAZY, says to perform relocations only when they're needed. This is done internally by redirecting all requests that are yet to be relocated through the dynamic linker. In this way, the dynamic linker knows at request time when a new reference is occurring, and relocation occurs normally. Subsequent calls do not require a repeat of the relocation.
+
+Two other mode options are available that may be bitwise OR ed into the mode argument. RTLD_LOCAL indicates that the symbols of the shared object being loaded won't be made available for relocation processing by any other object. If this is what you want (for example, so that the shared object can invoke symbols in the original process image), use RTLD_GLOBAL.
+
+The dlopen function also automatically resolves dependencies in shared libraries. In this way, if you open an object that is dependent upon other shared libraries, it automatically loads them. The function returns a handle that is used in subsequent calls to the API. The prototype for dlopen is:
+
+#include <dlfcn.h>
+
+void *dlopen( const char *file, int mode );
+
+With a handle to the ELF object, you can identify addresses to symbols within this object using the dlsym call. This function takes a symbol name, such as the name of a function contained within the object. The return value is a resolved address to the symbol within the object:
+
+void *dlsym( void *restrict handle, const char *restrict name );
+
+If an error occurs during a call with this API, you can use the dlerror function to return a human-readable string representing the error. This function has no arguments and returns a string if a prior error occurred or returns NULL if no error occurred:
+
+char *dlerror();
+
+Finally, when no additional calls to the shared object are necessary, the application can call dlclose to inform the operating system that the handle and object references are no longer necessary. This is properly reference-counted, so that multiple users of a shared object do not conflict with one another (it remains in memory as long as there is a user for it). Any symbols resolved through dlsym for the closed object will no longer be available.
+
+char *dlclose( void *handle );
+
+Dynamic loading example
+
+Now that you've seen the API, let's look at an example of the DL API. In this application, you basically implement a shell that allows the operator to specify a library, a function, and an argument. In other words, the user can specify a library and call an arbitrary function within that library (that wasn't previously linked to this application). You resolve the function within the library using the DL API, and then call it with the user-defined argument (emitting the result). The complete application is shown in Listing 2.
+
+Listing 2. Shell for using the DL API
+
+#include <stdio.h>
+#include <dlfcn.h>
+#include <string.h>
+
+#define MAX_STRING      80
+
+void invoke_method( char *lib, char *method, float argument )
+{
+  void *dl_handle;
+  float (*func)(float);
+  char *error;
+
+  /* Open the shared object */
+  dl_handle = dlopen( lib, RTLD_LAZY );
+  if (!dl_handle) {
+    printf( "!!! %s\n", dlerror() );
+    return;
+  }
+
+  /* Resolve the symbol (method) from the object */
+  func = dlsym( dl_handle, method );
+  error = dlerror();
+  if (error != NULL) {
+    printf( "!!! %s\n", error );
+    return;
+  }
+
+  /* Call the resolved method and print the result */
+  printf("  %f\n", (*func)(argument) );
+
+  /* Close the object */
+  dlclose( dl_handle );
+
+  return;
+}
+
+int main( int argc, char *argv[] )
+{
+  char line[MAX_STRING+1];
+  char lib[MAX_STRING+1];
+  char method[MAX_STRING+1];
+  float argument;
+
+  while (1) {
+
+    printf("> ");
+
+    line[0]=0;
+    fgets( line, MAX_STRING, stdin);
+
+    if (!strncmp(line, "bye", 3)) break;
+
+    sscanf( line, "%s %s %f", lib, method, &argument);
+
+    invoke_method( lib, method, argument );
+
+  }
+
+}
+
+To build this application, use the following compile line with the GNU Compiler Collection (GCC). The option -rdynamic is used to tell the linker to add all symbols to the dynamic symbol table (to permit backtraces with the use of dlopen). The -ldl indicates that the dllib should be linked to this program.
+
+gcc -rdynamic -o dl dl.c -ldl
+
+Back to Listing 2, the main function simply acts as the interpreter, parsing three arguments from the input line (library name, function name, floating-point argument). If bye is present, the application exits. Otherwise, the three arguments are passed to the invoke_method function, which uses the DL API.
+
+You start with a call to dlopen to gain access to the object file. If a NULL handle is returned, the object could not be found and the process ends. Otherwise, you have a handle to the object that can be further interrogated. Using the dlsym API function, attempt to resolve the symbol within the newly opened object file. You'll get either a valid pointer to the symbol or a NULL and return an error.
+
+With the symbol resolved in the ELF object, the next step is simply to call the function. Note the difference between this code and the previous discussion of dynamic linking. In this example, you coerce the address of the symbol in the object file to a function pointer, and then call it. The previous example used the object's name as a function, and the dynamic linker ensures that the symbol points to the proper location. Although the dynamic linker can do all the dirty work for you, this approach allows you to build very dynamic applications that can be extended at run time.
+
+After you've called your target function in the ELF object, close access to it through a call to dlclose.
+
+An example of how to use this test program is shown in Listing 3. In this example, you compile and then execute the program. Then, you invoke a few functions within the math library (libm.so). From this demonstration, the program is able to call arbitrary functions within a shared object (library) using dynamic loading. This is a powerful capability and permits the extension of programs with new functionality.
+
+Listing 3. Using the simple program to invoke library functions
+
+mtj@camus:~/dl$ gcc -rdynamic -o dl dl.c -ldl
+mtj@camus:~/dl$ ./dl
+> libm.so cosf 0.0
+  1.000000
+> libm.so sinf 0.0
+  0.000000
+> libm.so tanf 1.0
+  1.557408
+> bye
+mtj@camus:~/dl$
+
+Tools
+
+Linux provides a variety of tools for viewing and parsing ELF objects (including shared libraries). One of the most useful is the ldd command, which you use to emit shared library dependencies. For example, using the ldd command on your dl application shows the following:
+
+mtj@camus:~/dl$ ldd dl
+linux-gate.so.1 =>  (0xffffe000)
+libdl.so.2 => /lib/tls/i686/cmov/libdl.so.2 (0xb7fdb000)
+libc.so.6 => /lib/tls/i686/cmov/libc.so.6 (0xb7eac000)
+/lib/ld-linux.so.2 (0xb7fe7000)
+mtj@camus:~/dl$
+
+What ldd is telling you is that this ELF image is dependent upon linux-gate.so (a special shared object that handles system calls and has no associated file in the file system), libdl.so (the DL API), the GNU C library (libc.so), and finally the Linux dynamic loader (as there are shared library dependencies).
+
+The readelf command is a feature-rich utility that allows you to parse and read ELF objects. One interesting use of readelf is to identify the relocatable items within an object. For our simple program (shown in Listing 2), you can see the symbols that require relocation as:
+
+mtj@camus:~/dl$ readelf -r dl
+
+Relocation section '.rel.dyn' at offset 0x520 contains 2 entries:
+ Offset     Info    Type            Sym.Value  Sym. Name
+08049a3c  00001806 R_386_GLOB_DAT    00000000   __gmon_start__
+08049a78  00001405 R_386_COPY        08049a78   stdin
+
+Relocation section '.rel.plt' at offset 0x530 contains 8 entries:
+ Offset     Info    Type            Sym.Value  Sym. Name
+08049a4c  00000207 R_386_JUMP_SLOT   00000000   dlsym
+08049a50  00000607 R_386_JUMP_SLOT   00000000   fgets
+08049a54  00000b07 R_386_JUMP_SLOT   00000000   dlerror
+08049a58  00000c07 R_386_JUMP_SLOT   00000000   __libc_start_main
+08049a5c  00000e07 R_386_JUMP_SLOT   00000000   printf
+08049a60  00001007 R_386_JUMP_SLOT   00000000   dlclose
+08049a64  00001107 R_386_JUMP_SLOT   00000000   sscanf
+08049a68  00001907 R_386_JUMP_SLOT   00000000   dlopen
+mtj@camus:~/dl$
+
+From this list, you can see the various C library calls that require relocation (to libc.so), including calls to the DL API (libdl.so). The function __libc_start_main is a C library function that is called prior to the main function of your program (a shell that provides necessary initialization).
+
+Other utilities that operate on object files include objdump, which displays information about object files, and nm, which lists the symbols from object files (including debug information). It's also possible to invoke the Linux dynamic linker directly with the ELF program as its argument to manually start the image:
+
+mtj@camus:~/dl$ /lib/ld-linux.so.2 ./dl
+> libm.so expf 0.0
+  1.000000
+>
+
+Additionally, you can use ld-linux.so to list the dependencies of an ELF image (identically to the ldd command) by using the --list option. Remember, it's just a user-space program that's bootstrapped by the kernel when needed.
+
+== gcc
+
+=== options
+
+| -MD                | list files
+| -MMD               | list non-system files as side effects of compilation
+| -M, -MM            | generate lists instead of compiling
+| -MQ, -MG, -MP, -MT | generate makefile target fragments. -MF allows you to specify an output filename.
+
+== recepies
+
+=== formatted numbers
+
+for gnu's `printf` extension, `'`, to work, you must set a locale first, *with locale option `LC_NUMERIC_MASK`*. see the following example, which also demonstrates outputting dollar values:
+
+[source,c]
+----------------------------------------------------------------------------
+#include <nixy/base.h>
+#include <locale.h>
+#include <monetary.h>
+#include <error.h>
+#include <stdio.h>
+
+int main(){
+// delimit digit triples by commas
+locale_t LOCALE=newlocale(LC_MONETARY_MASK|LC_NUMERIC_MASK,"en_US.UTF-8",0);
+if(!LOCALE){puts("bad locale");return-1;}
+uselocale(LOCALE); u8 B[20]; strfmon(B,20,"%(n",-4507.6450); puts(B);
+printf("%'f\n",3256727652.256);
+freelocale(LOCALE); return 0;}
+----------------------------------------------------------------------------
+
+TODO: how to list locales to try multiple or use a good default?
+
+==== sigfigs
+
+despite ``printf(3)``'s `%g` format for sigfigs, idk what it does but it doesn't merely control sigfigs. it also outputs engineer's notation sometimes.
+
+TODO: translate the following factor fns into c:
+
+[source,c]
+-----------------------------------------------------------------------------------------------------------------------------------
+static s sigfigs(wholes,decs,sigfigs){ // whole-str & dec-str are the results of splitting on '.'
+  S()
+  pick length - dup 0 <=>
+  { { +lt+ [ nip neg [ head-slice* ] [ CHAR: 0 <repetition> ] bi append ] } // that many zeroes for the 1st string and drop the 2nd
+    { +eq+ [ 2drop ] }                                                      // whole-str
+    { +gt+ [ over length min head-slice "." glue ] } } case }               // take that many of 2nd (min its length) and "." glue
+
+// /{{(":y%a{~<:i),' KMBT*'{~i=.y I.~a=.<:10^3*>:i.4}} but i still must write & apply sigfigs to the number. j's formatter does not support sigfigs like i want.
+: abbrev-large-num ( n sigfigs -- ?pp )
+  { { [ over 1000 < ] [ drop >dec ] }
+    { [ over 1,000,000,000,000,000 >= ] [ 2drop f ] } ! what, "Q" for quantillion?
+    [ [ { 1,000,000,000,000 1,000,000,000 1,000,000 1,000 } over [ <= ] curry find swapd
+        /f >dec CHAR: . over index [ [ head-slice ] [ 1 + tail-slice ] 2bi ] [ f ] if* ] dip (sigfigs)
+      ! remove trailing ".0"; after sigfigs, any /.0+/ must be ".0" exactly (it seems; i haven't formally verified)
+      dup length 2 >= [ dup 2 tail* ".0" = [ 2 head* ] [ ] if ] [ ] if
+      swap "TBMK" nth-unsafe suffix ] } cond ;
+
+: ee ( n -- mantissa exponent ) dup >dec length 1 - [ 10^ /f ] keep ; inline
+: ppn ( n -- pp ) dup 4 abbrev-large-num [ nip ] [ ee [ >dec dup length 4 min head-slice ] dip >dec "×10<sup>" glue "</sup>" append ] if* ; inline
+s ppp(f x){printf("%i%%",(u)round((x-1.f)*100.f));} // e.g. 0.9 -> "-10%"
+
+-----------------------------------------------------------------------------------------------------------------------------------
